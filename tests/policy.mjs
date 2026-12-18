@@ -1,0 +1,40 @@
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+const db = new PGlite();
+const [a, b, r, code] = Array.from({ length: 4 }, () => crypto.randomUUID());
+await db.exec(`create role supabase_auth_admin;create role anon;create role authenticated;create schema auth;create schema storage;
+create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid',true),'')::uuid $$;
+grant usage on schema auth,storage to anon,authenticated;
+create table storage.buckets(id text,name text,public boolean);
+create table storage.objects(name text,bucket_id text);
+insert into auth.users values('${a}','a@test.com',now()),('${b}','b@test.com',now());`);
+await db.exec(readFileSync("supabase/schema.sql", "utf8"));
+await db.exec(readFileSync("supabase/access.sql", "utf8"));
+const rows = async (sql) => (await db.query(sql)).rows;
+await db.exec(`insert into members values('${a}','Owner','admin','{}');
+insert into invites(token,mode,issuer) values('${code}','member','${a}');
+set role authenticated;set app.uid='${a}';
+insert into records values('${r}','${a}','projects','${JSON.stringify({ id: r, title: "A", kind: "projects", text: "secret", fields: { title: "공개" } })}');
+set app.uid='${b}'`);
+assert.equal((await rows("select * from records")).length, 0);
+assert.equal((await rows("select * from showcase('" + a + "')")).length, 0);
+await rows("select claim_invitation('" + code + "','B',true)");
+await assert.rejects(rows("select claim_invitation('" + code + "','B',true)"));
+assert.equal((await rows("select allowed('write') ok"))[0].ok, false);
+await db.exec(
+  `set app.uid='${a}';update members set rights='{team}',role='member' where uid='${b}';insert into team values('${r}','${b}');set app.uid='${b}'`,
+);
+const shared = await rows("select * from showcase(null)");
+assert.equal(shared[0].body.title, "A");
+assert.equal(shared[0].body.text, undefined);
+await db.exec(
+  `insert into feedback(record_id,version_id,text) values('${r}','${r}','note');delete from records;set app.uid='${a}'`,
+);
+assert.equal((await rows("select * from records")).length, 1);
+assert.equal((await rows("select * from feedback")).length, 1);
+console.log(
+  "PASS owner, pending, one-time invitation, collaborator, field privacy, feedback, deletion protection",
+);
+await db.close();

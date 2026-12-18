@@ -1,0 +1,668 @@
+import { useState, useEffect, useRef } from "react";
+import { useParams, Link } from "react-router-dom";
+import { db } from "../lib/store";
+import { Notice, Field } from "../components/Fields";
+import Player, { TimeText, formatTime, parseVideo } from "../components/Player";
+import { exposed } from "../components/Sharing";
+async function checked(q) {
+  if (!db) throw Error();
+  const { data, error } = await q;
+  if (error) throw error;
+  return data;
+}
+function Remote({ query, children }) {
+  const [result, set] = useState(null),
+    [error, warn] = useState(false);
+  function load() {
+    warn(false);
+    query()
+      .then(set)
+      .catch(() => warn(true));
+  }
+  useEffect(load, []);
+  return error ? (
+    <Notice
+      error="접근할 수 없습니다. 권한과 연결 상태를 확인하세요."
+      retry={load}
+    />
+  ) : result === null ? (
+    <Notice text="불러오는 중…" />
+  ) : (
+    children(result, load)
+  );
+}
+const rights = {
+  team: "공동 작업",
+  write: "개인 기록",
+  read: "열람",
+  feedback: "피드백",
+};
+const origin = () =>
+  location.origin +
+  location.pathname.split("/admin")[0].split("/profile")[0] +
+  (location.hash.startsWith("#/") ? "#" : "");
+function Admin() {
+  const [only, pick] = useState(""),
+    [mode, kind] = useState("열람용"),
+    [policy, method] = useState("지정 이메일"),
+    [email, mail] = useState(""),
+    [expires, end] = useState(""),
+    [url, link] = useState("");
+  const [msg, say] = useState("");
+  async function run(q, reload) {
+    try {
+      await checked(q);
+      reload();
+      say("저장했습니다.");
+    } catch {
+      say("변경하지 못했습니다.");
+    }
+  }
+  return (
+    <Remote query={() => checked(db.rpc("allowed", { cap: "admin" }))}>
+      {(ok) =>
+        !ok ? (
+          <Notice text="관리자 권한이 필요합니다." />
+        ) : (
+          <Remote
+            query={() =>
+              Promise.all(
+                ["members", "invites", "visits", "records"].map((t) =>
+                  checked(
+                    db
+                      .from(t)
+                      .select(t === "records" ? "id,body" : "*")
+                      .limit(100),
+                  ),
+                ),
+              )
+            }
+          >
+            {([members, invites, visits, records], reload) => (
+              <>
+                <h2>초대장 발급</h2>
+                <Field
+                  label="초대 범위"
+                  value={mode}
+                  options={["열람용", "회원가입용"]}
+                  onChange={kind}
+                />
+                {mode === "열람용" && (
+                  <label>
+                    추가 열람 범위
+                    <select value={only} onChange={(e) => pick(e.target.value)}>
+                      <option value="">초대 공개 작품 전체</option>
+                      {records.map((r) => (
+                        <option key={r.id} value={r.id}>
+                          {r.body.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <Field
+                  label="인증 방식"
+                  value={policy}
+                  options={["지정 이메일", "최초 이메일"]}
+                  onChange={method}
+                />
+                {policy === "지정 이메일" ? (
+                  <Field
+                    label="이메일"
+                    type="email"
+                    value={email}
+                    onChange={mail}
+                  />
+                ) : (
+                  <p>링크를 먼저 인증하고 입장한 사람에게 연결됩니다.</p>
+                )}
+                <Field
+                  label="종료 시각 · 한국 시간 (공란은 무제한)"
+                  type="datetime-local"
+                  value={expires}
+                  onChange={end}
+                />
+                <button
+                  onClick={async () => {
+                    try {
+                      if (policy === "지정 이메일" && !email.includes("@"))
+                        return say("이메일을 확인하세요.");
+                      const data = await checked(
+                        db
+                          .from("invites")
+                          .insert({
+                            only_record:
+                              mode === "열람용" && only ? only : null,
+                            mode: mode === "열람용" ? "guest" : "member",
+                            email:
+                              policy === "지정 이메일" ? email.trim() : null,
+                            expires: expires ? expires + ":00+09:00" : null,
+                          })
+                          .select()
+                          .single(),
+                      );
+                      link(
+                        origin().replace(/\/$/, "") + "/invite/" + data.token,
+                      );
+                      reload();
+                    } catch {
+                      say("초대장을 발급하지 못했습니다.");
+                    }
+                  }}
+                >
+                  링크 만들기
+                </button>
+                {url && (
+                  <input
+                    aria-label="초대 주소"
+                    readOnly
+                    value={url}
+                    onFocus={(e) => e.target.select()}
+                  />
+                )}
+                <p role="status">{msg}</p>
+                {invites.map((i) => (
+                  <p key={i.token}>
+                    {i.mode} · {i.email || "최초 이메일"} ·{" "}
+                    {i.claimed ? "사용" : "대기"}{" "}
+                    <button
+                      disabled={i.revoked}
+                      onClick={() =>
+                        run(
+                          db
+                            .from("invites")
+                            .update({ revoked: true })
+                            .eq("token", i.token),
+                          reload,
+                        )
+                      }
+                    >
+                      {i.revoked ? "취소됨" : "초대 취소"}
+                    </button>
+                  </p>
+                ))}
+                <h2>회원 승인</h2>
+                {members
+                  .filter((m) => m.role !== "admin")
+                  .map((m) => (
+                    <form
+                      key={m.uid}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        run(
+                          db
+                            .from("members")
+                            .update({
+                              rights: new FormData(e.target).getAll("cap"),
+                              role: "member",
+                            })
+                            .eq("uid", m.uid),
+                          reload,
+                        );
+                      }}
+                    >
+                      <b>
+                        {m.name} · {m.role}
+                      </b>
+                      {Object.keys(rights).map((k) => (
+                        <label key={k}>
+                          <input
+                            type="checkbox"
+                            name="cap"
+                            value={k}
+                            defaultChecked={m.rights.includes(k)}
+                          />
+                          {rights[k]}
+                        </label>
+                      ))}
+                      <button>권한 저장 및 승인</button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          run(
+                            db
+                              .from("members")
+                              .update({ role: "blocked", rights: [] })
+                              .eq("uid", m.uid),
+                            reload,
+                          )
+                        }
+                      >
+                        차단
+                      </button>
+                    </form>
+                  ))}
+                <h2>방문 기록</h2>
+                {visits.map((v) => (
+                  <p key={v.id}>
+                    {v.name} · {v.record_id || "입장"} ·{" "}
+                    {v.ip || "IP 정보 없음"} · {new Date(v.at).toLocaleString()}
+                  </p>
+                ))}
+              </>
+            )}
+          </Remote>
+        )
+      }
+    </Remote>
+  );
+}
+function Invitation({ token }) {
+  const [email, mail] = useState(""),
+    [code, verify] = useState(""),
+    [name, type] = useState(""),
+    [phase, next] = useState(0),
+    [error, warn] = useState(""),
+    [busy, wait] = useState(false);
+  const ticket = useRef(),
+    [artist, choose] = useState("");
+  async function advance(e) {
+    e.preventDefault();
+    wait(true);
+    warn("");
+    try {
+      if (!phase)
+        await checked(
+          db.auth.signInWithOtp({
+            email,
+            options: { data: { invite: token } },
+          }),
+        );
+      if (phase === 1)
+        await checked(
+          db.auth.verifyOtp({ email, token: code.trim(), type: "email" }),
+        );
+      if (phase === 2 && !name.trim()) throw Error();
+      if (phase === 3)
+        await checked(
+          db.rpc("claim_invitation", {
+            code: token,
+            display_name: name,
+            agreed: true,
+          }),
+        );
+      if (phase === 3)
+        choose(await checked(db.rpc("artist_for_invite", { code: token })));
+      next(phase + 1);
+      if (phase === 2)
+        requestAnimationFrame(() =>
+          ticket.current?.scrollIntoView({ behavior: "smooth" }),
+        );
+    } catch {
+      warn("인증할 수 없습니다. 초대 대상, 유효기간과 인증번호를 확인하세요.");
+    } finally {
+      wait(false);
+    }
+  }
+  return (
+    <Remote query={() => checked(db.rpc("invite_info", { code: token }))}>
+      {([v]) =>
+        !v ? (
+          <Notice text="유효한 초대장이 아닙니다." />
+        ) : phase === 4 ? (
+          <>
+            <p>
+              {v.mode === "guest"
+                ? "입장했습니다."
+                : "관리자의 승인을 기다리고 있어요."}
+            </p>
+            {artist && (
+              <Link to={"/portfolio/" + artist}>작품 보러 가기　</Link>
+            )}
+            <Link to="/">홈으로</Link>
+          </>
+        ) : (
+          <form onSubmit={advance}>
+            <h1>특별한 초대장이 도착했습니다.</h1>
+            {phase === 0 && (
+              <>
+                <p>
+                  초대장을 확인하기 위해 이메일로 인증번호를 보내드립니다.
+                  이메일은 인증과 접근 관리에 사용합니다.
+                </p>
+                <Field
+                  label="이메일"
+                  value={email}
+                  type="email"
+                  onChange={mail}
+                  required
+                />
+              </>
+            )}
+            {phase === 1 && (
+              <Field
+                label="이메일 인증번호"
+                value={code}
+                onChange={verify}
+                required
+              />
+            )}
+            {phase === 2 && (
+              <Field
+                label="어떤 이름으로 불러드릴까요?"
+                value={name}
+                onChange={type}
+                required
+              />
+            )}
+            {phase === 3 && (
+              <section ref={ticket}>
+                <h2>방문을 환영합니다, {name}님.</h2>
+                <p>
+                  이메일 인증을 마쳤습니다. 입장할 때 초대 권한을 확인합니다.
+                </p>
+                <p>
+                  초대 유효기간 ·{" "}
+                  {v.expires
+                    ? new Date(v.expires).toLocaleString() + "까지"
+                    : "무제한"}
+                </p>
+                <p>
+                  작품 보호 및 접근 관리를 위해 이름, 접속 IP(제공되는 경우),
+                  방문 시간과 열람한 작품 번호를 기록합니다. 동의를 거부하면
+                  입장이 제한됩니다.
+                </p>
+                <label>
+                  <input required type="checkbox" /> 개인정보 수집 및 이용에
+                  동의합니다.
+                </label>
+                <label>
+                  <input required type="checkbox" /> 무단 복제 및 배포 금지
+                  안내를 확인했습니다.
+                </label>
+              </section>
+            )}
+            {error && <Notice error={error} />}
+            <button
+              className={phase === 3 ? "ticket" : "primary"}
+              disabled={busy}
+            >
+              {busy
+                ? "확인 중…"
+                : [
+                    "인증번호 받기",
+                    "인증하기",
+                    "이름 확인",
+                    "✦　입장하기　┊ ADMIT ONE",
+                  ][phase]}
+            </button>
+          </form>
+        )
+      }
+    </Remote>
+  );
+}
+export function Team({ item, uid }) {
+  const [msg, say] = useState("");
+  return (
+    <Remote
+      query={() =>
+        Promise.all([
+          checked(db.from("members").select("uid,name").eq("role", "member")),
+          checked(db.from("team").select().eq("record_id", item.id)),
+        ])
+      }
+    >
+      {([members, assigned], reload) => (
+        <details>
+          <summary>공동 작업자 지정</summary>
+          {members
+            .filter((m) => m.uid !== uid)
+            .map((m) => (
+              <label key={m.uid}>
+                <input
+                  type="checkbox"
+                  checked={assigned.some((a) => a.member_id === m.uid)}
+                  onChange={async (e) => {
+                    const pair = { record_id: item.id, member_id: m.uid };
+                    try {
+                      await checked(
+                        e.target.checked
+                          ? db.from("team").insert(pair)
+                          : db.from("team").delete().match(pair),
+                      );
+                      reload();
+                    } catch {
+                      say("권한을 변경할 수 없습니다.");
+                    }
+                  }}
+                />
+                {m.name}
+              </label>
+            ))}
+          <p>{msg}</p>
+        </details>
+      )}
+    </Remote>
+  );
+}
+function SharedWork({ id, body, artist }) {
+  const dummy = useRef();
+  useEffect(() => {
+    db.rpc("record_visit", { r: id }).then(() => {});
+  }, [id]);
+  return (
+    <section
+      className="protected"
+      onCopy={(e) => e.preventDefault()}
+      onContextMenu={(e) => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
+    >
+      <small>RE:FRAME · 무단 복제 및 배포 금지</small>
+      <h2>{body.title}</h2>
+      {Object.entries(body)
+        .filter(
+          ([k, v]) =>
+            v && !["id", "kind", "entries", "title", "film"].includes(k),
+        )
+        .map(([k, v]) => (
+          <p key={k}>
+            {exposed[k] || k} · {v}
+          </p>
+        ))}
+      {parseVideo(body.film) && (
+        <Player entry={{ link: body.film }} api={dummy} onError={() => {}} />
+      )}
+      {artist && (
+        <Remote query={() => checked(db.rpc("allowed", { cap: "feedback" }))}>
+          {(ok) => (ok ? <Discussion record={id} owner={false} /> : null)}
+        </Remote>
+      )}
+      {!artist && (
+        <Discussion record={id} entries={body.entries} owner={false} />
+      )}
+    </section>
+  );
+}
+export function Shared({ artist, wanted }) {
+  return (
+    <Remote
+      query={() =>
+        checked(
+          db.rpc("showcase", {
+            artist: artist || null,
+            wanted: wanted || null,
+          }),
+        )
+      }
+    >
+      {(rows) => (
+        <>
+          <h1>
+            {artist ? "공개 작품" : "공동 작업"} · {rows.length}
+          </h1>
+          {!rows.length && <Notice text="열람 가능한 작품이 없습니다." />}
+          {rows.map((row) => (
+            <SharedWork key={row.id} {...row} artist={artist} />
+          ))}
+        </>
+      )}
+    </Remote>
+  );
+}
+export function Discussion({ record, owner, entries = [] }) {
+  const api = useRef(),
+    [request, seek] = useState(null),
+    [version, pick] = useState(""),
+    [all, toggle] = useState(false);
+  const options = [
+    { id: record, name: "프로젝트 일반" },
+    ...entries.filter((e) => e.teamVideo),
+  ];
+  const active = options.find((e) => e.id === version) || options.at(-1);
+  function change(id) {
+    pick(id);
+    seek(null);
+    type("");
+  }
+
+  const [text, type] = useState(""),
+    [msg, say] = useState("");
+  async function run(q, load) {
+    try {
+      await checked(q);
+      load();
+      type("");
+    } catch {
+      say("처리 권한을 확인해 주세요.");
+    }
+  }
+  return (
+    <Remote
+      query={() =>
+        checked(
+          db.from("feedback").select().eq("record_id", record).order("created"),
+        )
+      }
+    >
+      {(notes, load) => (
+        <section>
+          <h3>공동 작업 의견</h3>
+          <div className="bar">
+            {options.map((o) => (
+              <button
+                key={o.id}
+                aria-pressed={o.id === active.id}
+                onClick={() => change(o.id)}
+              >
+                {o.name}
+              </button>
+            ))}
+          </div>
+          {active.id !== record && (
+            <Player
+              key={active.id}
+              api={api}
+              entry={active}
+              request={request}
+              onError={() => say("영상을 재생할 수 없습니다.")}
+            />
+          )}
+          <label>
+            <input
+              type="checkbox"
+              checked={all}
+              onChange={() => toggle(!all)}
+            />
+            전체 의견 보기
+          </label>
+          {notes
+            .filter((n) => all || n.version_id === active.id)
+            .map((n) => (
+              <div key={n.id}>
+                <p>
+                  {options.find((o) => o.id === n.version_id)?.name ||
+                    "이전 버전"}{" "}
+                  ·{" "}
+                  <TimeText
+                    text={n.text}
+                    seek={(seconds) => {
+                      if (options.some((o) => o.id === n.version_id)) {
+                        pick(n.version_id);
+                        seek({ seconds });
+                      }
+                    }}
+                  />{" "}
+                  · {n.read ? "읽음" : "읽기 전"} · {n.state}
+                </p>
+                {owner &&
+                  ["읽음", "수정 사항 반영", "제안 참고"].map((s, i) => (
+                    <label key={s}>
+                      <input
+                        type="checkbox"
+                        checked={i ? n.state === s : n.read}
+                        onChange={(e) =>
+                          run(
+                            db
+                              .from("feedback")
+                              .update(
+                                i
+                                  ? {
+                                      state: e.target.checked ? s : "검토 중",
+                                      read: true,
+                                    }
+                                  : { read: e.target.checked },
+                              )
+                              .eq("id", n.id),
+                            load,
+                          )
+                        }
+                      />
+                      {s}
+                    </label>
+                  ))}
+              </div>
+            ))}
+          {active.id !== record && (
+            <button
+              onClick={async () => {
+                try {
+                  let n = await api.current.time();
+                  type((t) => t + " " + formatTime(n) + " ");
+                } catch {
+                  say("영상이 준비되지 않았습니다.");
+                }
+              }}
+            >
+              재생 시간 넣기
+            </button>
+          )}
+          <Field label="의견" type="memo" value={text} onChange={type} />
+          <button
+            disabled={!text.trim()}
+            onClick={() =>
+              run(
+                db
+                  .from("feedback")
+                  .insert({ record_id: record, version_id: active.id, text }),
+                load,
+              )
+            }
+          >
+            의견 등록
+          </button>
+          {msg}
+        </section>
+      )}
+    </Remote>
+  );
+}
+export default function Access() {
+  const { token, username, id } = useParams();
+  return (
+    <main className="archive">
+      <div className="paper">
+        <Link to="/">하늘섬</Link>
+        {!db ? (
+          <Notice text="계정과 초대 관리는 Supabase 연결 후 사용할 수 있습니다. 체험 모드에서는 개인 정보를 수집하지 않습니다." />
+        ) : token ? (
+          <Invitation token={token} />
+        ) : username ? (
+          <Shared artist={username} wanted={id} />
+        ) : (
+          <Admin />
+        )}
+      </div>
+    </main>
+  );
+}

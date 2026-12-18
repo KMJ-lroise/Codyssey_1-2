@@ -1,0 +1,297 @@
+.app:has(.archive) {
+  width: 100%;
+  top: 0;
+  overflow: visible;
+}
+.app:has(.archive) header {
+  height: 90px;
+  position: relative;
+  background: #111b32;
+  display: flex;
+  align-items: center;
+  padding: 0 4%;
+  gap: 12px;
+}
+.app:has(.archive) header > * {
+  position: relative;
+  inset: auto;
+  transform: none;
+  height: 46px;
+}
+.app:has(.archive) .logo {
+  margin-right: auto;
+  font-size: 21px;
+  width: 145px;
+}
+.app:has(.archive) .times {
+  width: 245px;
+}
+.app:has(.archive) nav {
+  max-height: 70svh;
+}
+.archive {
+  background:
+    linear-gradient(#10193066, #101930ed),
+    url("./islands.png") center/cover fixed;
+  min-height: calc(100svh - 90px);
+  padding: 4vw 3vw 10vw;
+}
+.paper {
+  max-width: 980px;
+  margin: auto;
+  padding: clamp(16px, 4vw, 48px);
+  background: #101c34f5;
+  border: 1px solid #eacc9177;
+  border-radius: 18px;
+  box-shadow: 0 12px 60px #060d21aa;
+  overflow-wrap: anywhere;
+}
+.archive h1,
+.archive h2 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+}
+.archive small {
+  font-size: 0.9rem;
+  color: #edd7b4;
+  letter-spacing: 0;
+}
+.archive button,
+.archive a {
+  display: inline-flex;
+  justify-content: center;
+  padding: 10px 14px;
+  margin: 3px;
+  border-radius: 12px;
+  border: 1px solid #95aec766;
+  background: #293856;
+  font-size: 1rem;
+  align-items: center;
+}
+.archive button:hover,
+.archive a:hover {
+  border-color: #ffdb90;
+  color: #ffdb90;
+}
+.archive .primary,
+.archive [aria-pressed="true"] {
+  background: #f2d49d;
+  color: #17203a;
+}
+.archive .primary:hover,
+.archive [aria-pressed="true"]:hover {
+  color: #17203a;
+  background: #ffeab2;
+}
+.archive button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.archive .links a {
+  background: none;
+  border: 0;
+  color: #f1d399;
+  padding: 5px;
+}
+.bar,
+.numbers {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.bar h1 {
+  margin-right: auto;
+}
+.archive label,
+.archive summary {
+  display: block;
+  margin: 14px 0;
+  color: #e8dbbe;
+}
+.archive summary {
+  cursor: pointer;
+  padding: 10px 0;
+  border-bottom: 1px solid #526077;
+}
+.archive summary:before {
+  content: "＋ ";
+}
+.archive details[open] summary:before {
+  content: "− ";
+}
+.archive input:not([type="checkbox"]),
+.archive select,
+.archive textarea {
+  display: block;
+  background: #0f192e;
+  color: white;
+  border: 1px solid #586b8b;
+  padding: 12px;
+  border-radius: 9px;
+  font: inherit;
+  max-width: 100%;
+  min-width: 0;
+}
+.archive label :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  margin-top: 8px;
+}
+.archive textarea {
+  min-height: 112px;
+  resize: vertical;
+}
+.archive fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 0 20px;
+}
+.archive section {
+  padding: 18px 0;
+  border-top: 1px solid #657694;
+  margin-top: 25px;
+}
+.archive p {
+  white-space: pre-line;
+  line-height: 1.75;
+}
+.notice,
+.error {
+  padding: 22px 0;
+  color: #abd8e7;
+}
+.error {
+  color: #ffa89c;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr));
+  gap: 20px;
+  padding-top: 22px;
+}
+.archive .book,
+.archive .cover {
+  display: flex;
+  flex-direction: column;
+  background: none;
+  border: 0;
+  gap: 10px;
+  padding: 0;
+  min-width: 0;
+}
+.book strong {
+  max-width: 100%;
+}
+.archive img,
+.default {
+  width: 100%;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  box-shadow: 0 7px 18px #06081788;
+  border-radius: 9px;
+}
+.default {
+  display: grid;
+  place-items: end center;
+  padding: 10%;
+  background:
+    linear-gradient(transparent 50%, #080c24),
+    url("./islands.png") 4% 22%/350% auto;
+}
+.default.projects {
+  background-position: 98% 24%;
+  background-size:
+    cover,
+    300% auto;
+}
+.projects img,
+.projects .default {
+  aspect-ratio: 16/9;
+}
+.thumb {
+  width: 140px;
+}
+.feature {
+  text-align: center;
+  margin: 28px auto;
+}
+.archive .cover {
+  margin: auto;
+  width: min(250px, 75%);
+}
+.archive .cover.projects {
+  width: min(560px, 100%);
+}
+.numbers {
+  justify-content: center;
+}
+.stars,
+.archive .timestamp {
+  color: #ffcf72;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  text-align: center;
+  gap: 3px;
+}
+.calendar button {
+  flex-direction: column;
+  min-height: 72px;
+  padding: 2px;
+  margin: 0;
+}
+.calendar button[aria-pressed="true"] small {
+  color: #123;
+}
+.archive iframe,
+.archive video {
+  border: 0;
+  width: 100%;
+  aspect-ratio: 16/9;
+  height: auto;
+  background: black;
+}
+.archive progress {
+  accent-color: #f9cb85;
+  max-width: 45%;
+}
+.motion .book:hover {
+  transform: translateY(-5px);
+}
+@media (max-width: 720px) {
+  .app:has(.archive) .times {
+    display: none;
+  }
+  .archive .bar {
+    gap: 0;
+  }
+  .archive .links a {
+    font-size: 0.85rem;
+  }
+  .shelf {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .calendar small {
+    font-size: 0.72rem;
+  }
+  .numbers button {
+    padding: 8px;
+  }
+}
+.protected {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.protected input,
+.protected textarea {
+  user-select: text;
+}

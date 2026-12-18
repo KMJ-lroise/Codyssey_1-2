@@ -1,0 +1,72 @@
+import Access from "./pages/Access";
+import Archive from "./pages/Archive";
+import "./archive.css";
+import { createRoot } from "react-dom/client";
+import {
+  BrowserRouter,
+  HashRouter,
+  Routes,
+  Route,
+  useLocation,
+} from "react-router-dom";
+import Home from "./pages/Home";
+import Destination from "./pages/Destination";
+import Controls from "./components/Controls";
+import useSettings, { Settings } from "./hooks/useSettings";
+import { pages } from "./lib/map";
+import "./style.css";
+function App() {
+  const s = useSettings(),
+    { pathname } = useLocation();
+  return (
+    <div
+      className={"app " + (s.motion ? "motion" : "")}
+      data-sky={s.sky}
+      onClick={(e) => {
+        if (
+          e.target.closest("a,button,summary") &&
+          !e.target.closest('[aria-label="효과음"]')
+        )
+          s.play();
+      }}
+    >
+      <Settings.Provider value={s}>
+        <Controls />
+        <Routes location={pathname} key={pathname}>
+          <Route path="/" element={<Home motion={s.motion} />} />
+          {Object.entries(pages).map(([path, name]) => (
+            <Route
+              key={path}
+              path={path}
+              element={
+                ["admin", "invite", "share"].includes(path.split("/")[1]) ||
+                path.includes(":username") ||
+                path === "/signup/:token" ? (
+                  <Access />
+                ) : [
+                    "reviews",
+                    "projects",
+                    "calendar",
+                    "profile",
+                    "login",
+                    "portfolio",
+                  ].includes(path.split("/")[1]) ? (
+                  <Archive />
+                ) : (
+                  <Destination name={name} />
+                )
+              }
+            />
+          ))}
+          <Route path="*" element={<Destination />} />
+        </Routes>
+      </Settings.Provider>
+    </div>
+  );
+}
+const Router = import.meta.env.VITE_HASH ? HashRouter : BrowserRouter;
+createRoot(document.getElementById("root")).render(
+  <Router>
+    <App />
+  </Router>,
+);
