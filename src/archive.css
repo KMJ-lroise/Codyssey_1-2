@@ -321,3 +321,15 @@
 .feedbackChart div:nth-of-type(3) progress {
   accent-color: #9faff0;
 }
+.archive .draftBanner {
+  padding: 12px 16px;
+  margin: 14px 0;
+  border-left: 3px solid #eac892;
+  background: #243655;
+  color: #ffe2ac;
+  border-radius: 6px;
+  line-height: 1.6;
+}
+.draftBanner strong {
+  margin-right: 12px;
+}

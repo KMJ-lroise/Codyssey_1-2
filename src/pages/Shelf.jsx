@@ -1,3 +1,4 @@
+import { clearDrafts } from "../lib/drafts";
 import { Team, Discussion } from "./Access";
 import { db } from "../lib/store";
 import { Link, useNavigate, useLocation } from "react-router-dom";
@@ -47,12 +48,20 @@ export default function Shelf({
     : kind === "reviews"
       ? "감상 기록"
       : "내 영상 기록";
-  async function remove() {
-    if (!confirm("이 기록을 삭제할까요?")) return;
+  async function remove(withFiles = false) {
+    if (
+      !confirm(
+        withFiles
+          ? "이 기록과 연결된 표지, 영상, 첨부파일을 함께 삭제할까요? 되돌릴 수 없어요."
+          : "이 기록을 삭제할까요? 첨부파일은 남겨 둡니다.",
+      )
+    )
+      return;
     wait(true);
     try {
-      await store.remove(item.id);
-      nav(base, { replace: true });
+      const clean = await store.remove(item.id, uid, withFiles);
+      clearDrafts(uid, item.id);
+      nav(base, { replace: true, state: { cleanupFailed: !clean } });
     } catch {
       warn("삭제하지 못했습니다. 다시 시도해 주세요.");
       wait(false);
@@ -61,6 +70,9 @@ export default function Shelf({
   if (!selected)
     return (
       <>
+        {location.state?.cleanupFailed && (
+          <Notice error="기록은 삭제했지만 파일 일부가 저장소에 남아 있을 수 있어요." />
+        )}
         <div className="bar">
           <h1>
             {title}{" "}
@@ -211,8 +223,11 @@ export default function Shelf({
           {!portfolio && (
             <>
               <Link to={base + "/" + item.id + "/edit"}>수정</Link>
-              <button disabled={busy} onClick={remove}>
+              <button disabled={busy} onClick={() => remove(false)}>
                 삭제
+              </button>
+              <button disabled={busy} onClick={() => remove(true)}>
+                첨부파일까지 삭제
               </button>
             </>
           )}

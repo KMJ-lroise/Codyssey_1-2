@@ -1,3 +1,4 @@
+import { clearDrafts } from "../lib/drafts";
 import PasswordOption from "../components/PasswordOption";
 import { useMailLimit } from "../hooks/useMailLimit";
 import EmailProof from "../components/EmailProof";
@@ -247,10 +248,19 @@ export default function Archive() {
               </>
             )}
             {db && <Link to={"/portfolio/" + user.id}>공개 페이지</Link>}
-            {db && <button onClick={() => db.auth.signOut()}>로그아웃</button>}
+            {db && (
+              <button
+                onClick={() => {
+                  clearDrafts(user.id);
+                  db.auth.signOut();
+                }}
+              >
+                로그아웃
+              </button>
+            )}
           </>
         ) : (
-          <Records uid={user.id} path={path} />
+          <Records key={user.id} uid={user.id} path={path} />
         )}
       </div>
     </main>

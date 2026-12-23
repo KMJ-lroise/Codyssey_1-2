@@ -1,3 +1,4 @@
+import { draftKey, readDraft, writeDraft } from "../lib/drafts";
 import { Sharing } from "../components/Sharing";
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
@@ -7,37 +8,48 @@ import { Notice, Field, Cover } from "../components/Fields";
 export default function Editor({ item, kind, uid }) {
   const project = kind === "projects",
     nav = useNavigate();
-  const [draft, change] = useState(
-    () =>
-      item || {
-        id: id(),
-        date: today(),
-        kind,
-        category: project ? "단편영화" : "영화",
-        status: "제작 중",
-        score: "미평가",
-        entries: [],
-        fields: Object.fromEntries(
-          [
-            "title",
-            "category",
-            "date",
-            "담당 역할",
-            "사용 프로그램",
-            "사용 장비",
-            "영상 길이",
-            "제작 완료일",
-            "film",
-            ...(project ? ["text"] : []),
-          ].map((k) => [k, "공개"]),
-        ),
-      },
+  const storageKey = draftKey(uid, kind, item?.id);
+  const [saved] = useState(() => readDraft(storageKey));
+  const mismatch = !!saved && saved.revision !== (item?.revision || null);
+  const [restored, restore] = useState(!!saved && !mismatch);
+  const [dirty, mark] = useState(!!saved && !mismatch);
+  const [failed, fail] = useState(false);
+  const [draft, change] = useState(() =>
+    restored
+      ? { ...saved.data, entries: item?.entries || [] }
+      : item || {
+          id: id(),
+          date: today(),
+          kind,
+          category: project ? "단편영화" : "영화",
+          status: "제작 중",
+          score: "미평가",
+          entries: [],
+          fields: Object.fromEntries(
+            [
+              "title",
+              "category",
+              "date",
+              "담당 역할",
+              "사용 프로그램",
+              "사용 장비",
+              "영상 길이",
+              "제작 완료일",
+              "film",
+              ...(project ? ["text"] : []),
+            ].map((k) => [k, "공개"]),
+          ),
+        },
   );
   const [busy, wait] = useState(false),
     [error, warn] = useState(""),
     [link, setLink] = useState("");
   function put(k, v) {
-    change((d) => ({ ...d, [k]: v }));
+    const next = { ...draft, [k]: v };
+    change(next);
+    mark(true);
+    const { entries, ...data } = next;
+    fail(!writeDraft(storageKey, { data, revision: item?.revision || null }));
   }
   function field(k, label = k, type = "text", options) {
     return (
@@ -86,13 +98,18 @@ export default function Editor({ item, kind, uid }) {
       return warn("제목, 날짜와 내용을 모두 입력해 주세요.");
     wait(true);
     try {
-      await store.save(draft, uid);
+      await store.save(draft, uid, item);
+      writeDraft(storageKey, null);
       nav("/" + kind + "/" + draft.id, {
         replace: true,
         state: { saved: true },
       });
-    } catch {
-      warn("저장에 실패했습니다. 저장 공간과 권한을 확인해 주세요.");
+    } catch (error) {
+      warn(
+        error.code === "conflict"
+          ? "다른 곳에서 수정되었거나 삭제됐어요. 작성한 내용을 확인하고 새로고침하세요."
+          : "저장에 실패했습니다. 저장 공간과 권한을 확인해 주세요.",
+      );
       wait(false);
     }
   }
@@ -101,6 +118,33 @@ export default function Editor({ item, kind, uid }) {
       <h1>
         {project ? "영상 프로젝트" : "감상 기록"} {item ? "수정" : "작성"}
       </h1>
+      {mismatch && !dirty && (
+        <Notice text="저장된 원본이 바뀌어 이전 초안을 자동으로 적용하지 않았어요." />
+      )}
+      {mismatch && !dirty && (
+        <details>
+          <summary>이전 초안 확인</summary>
+          <p>{saved.data.title}</p>
+          <p>{saved.data.text}</p>
+          <button
+            type="button"
+            onClick={() => {
+              put("text", saved.data.text);
+              restore(true);
+            }}
+          >
+            본문만 가져오기
+          </button>
+        </details>
+      )}
+      {dirty && (
+        <div className="draftBanner" role="status">
+          {failed
+            ? "임시 저장 공간이 부족해요. 화면을 떠나기 전에 저장하세요."
+            : (restored ? "임시 글을 불러왔어요. " : "") +
+              "이 탭에 임시 저장됨 · 작품 목록에 반영하려면 저장을 누르세요."}
+        </div>
+      )}
       <fieldset disabled={busy}>
         <div className="columns">
           {field("title", "작품 이름 *")}
@@ -195,7 +239,21 @@ export default function Editor({ item, kind, uid }) {
       </fieldset>
       {error && <Notice error={error} />}
       <div className="bar">
-        <Link to={"/" + kind}>취소</Link>
+        <Link to={"/" + kind}>{dirty ? "나중에 이어 쓰기" : "취소"}</Link>
+        {dirty && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              if (confirm("작성 중인 초안만 버릴까요?")) {
+                writeDraft(storageKey, null);
+                nav("/" + kind);
+              }
+            }}
+          >
+            초안 버리기
+          </button>
+        )}
         <button className="primary" disabled={busy}>
           {busy ? "처리 중…" : "저장"}
         </button>

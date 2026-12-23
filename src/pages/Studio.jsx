@@ -1,3 +1,4 @@
+import { draftKey, readDraft, writeDraft } from "../lib/drafts";
 import { Discussion } from "./Access";
 import { db } from "../lib/store";
 import { useState, useRef } from "react";
@@ -9,7 +10,11 @@ export default function Studio({ item, uid }) {
   const [entries, setEntries] = useState(item.entries || []),
     [tab, choose] = useState("편집"),
     [key, select] = useState(null);
-  const [draft, edit] = useState(null),
+  const storageKey = draftKey(uid, "notes", item.id);
+  const [pending, preserve] = useState(() => readDraft(storageKey) || {});
+  const [failed, fail] = useState(false);
+  const [base, setBase] = useState(item);
+  const [draft, setDraft] = useState(null),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
   const [all, toggle] = useState(false),
@@ -23,6 +28,35 @@ export default function Studio({ item, uid }) {
     (e?.comments || []).map((c) => ({ ...c, version: e })),
   );
   const totals = ["수정 사항 반영", "제안 참고", "검토 중"];
+  function keep(next) {
+    preserve(next);
+    fail(!writeDraft(storageKey, Object.keys(next).length ? next : null));
+  }
+  function edit(value) {
+    setDraft(value);
+    if (value)
+      keep({
+        ...pending,
+        [value.id]: {
+          value,
+          original:
+            pending[value.id]?.original ??
+            JSON.stringify(entries.find((x) => x.id === value.id) || null),
+        },
+      });
+  }
+  function discard(id) {
+    const next = { ...pending };
+    delete next[id];
+    keep(next);
+    if (draft?.id === id) setDraft(null);
+  }
+  function resume({ value }) {
+    choose(value.tab);
+    select(value.id);
+    setDraft(value);
+    warn("");
+  }
   function move(t, k = null, n = null) {
     choose(t);
     select(k);
@@ -32,6 +66,15 @@ export default function Studio({ item, uid }) {
     warn("");
   }
   function create() {
+    const unfinished = Object.values(pending).find(
+      (d) => d.value.tab === tab && d.original === "null",
+    );
+    if (unfinished) return resume(unfinished);
+    const lastNumber = group.reduce(
+      (max, e) =>
+        Math.max(max, Number(e.name?.match(/^(\d+)차 편집/)?.[1] || 0)),
+      group.length,
+    );
     const todo = (current?.todo || []).filter((x) => !x.done);
     edit({
       id: id(),
@@ -39,7 +82,7 @@ export default function Studio({ item, uid }) {
       date: today(),
       name:
         tab === "편집"
-          ? group.length + 1 + "차 편집"
+          ? lastNumber + 1 + "차 편집"
           : tab + " " + (group.length + 1),
       todo: tab === "편집" ? todo : [],
       files: [],
@@ -51,22 +94,30 @@ export default function Studio({ item, uid }) {
     wait(true);
     warn("");
     try {
-      await store.save(
+      const result = await store.save(
         {
-          ...item,
+          ...base,
           entries: next,
-          finalFile: next.some((e) => e.video === item.finalFile)
-            ? item.finalFile
+          finalFile: next.some((e) => e.video === base.finalFile)
+            ? base.finalFile
             : "",
         },
         uid,
+        base,
       );
+      setBase(result);
+      if (draft) discard(draft.id);
+      else if (k === null && current) discard(current.id);
       setEntries(next);
       select(k);
       edit(null);
       type("");
-    } catch {
-      warn("저장하지 못했습니다. 다시 시도해 주세요.");
+    } catch (err) {
+      warn(
+        err.code === "conflict"
+          ? "다른 곳에서 바뀐 기록입니다. 새로고침한 뒤 초안을 확인하세요."
+          : "저장하지 못했습니다. 다시 시도해 주세요.",
+      );
     } finally {
       wait(false);
     }
@@ -131,6 +182,41 @@ export default function Studio({ item, uid }) {
     <section>
       {db && <Discussion record={item.id} entries={entries} owner />}
       <h2>제작 노트</h2>
+      {failed && (
+        <Notice error="임시 저장 공간이 부족해요. 이동 전에 노트를 저장하세요." />
+      )}
+      {Object.values(pending)
+        .filter((d) => d.value.id !== draft?.id)
+        .map((d) => {
+          const stale =
+            d.original !==
+            JSON.stringify(entries.find((x) => x.id === d.value.id) || null);
+          return (
+            <div className="draftBanner" key={d.value.id}>
+              <strong>{d.value.name || d.value.tab} · 초안</strong>
+              {stale ? (
+                <details>
+                  <summary>원본 변경됨 · 이전 내용 보기</summary>
+                  <p>{d.value.body}</p>
+                  <p>{d.value.more}</p>
+                </details>
+              ) : (
+                <button disabled={busy} onClick={() => resume(d)}>
+                  이어서 작성
+                </button>
+              )}
+              <button
+                disabled={busy}
+                onClick={() =>
+                  confirm("이 초안을 지울까요?") && discard(d.value.id)
+                }
+              >
+                초안 버리기
+              </button>
+            </div>
+          );
+        })}
+
       <div className="bar">
         {stages.map((t) => (
           <button
@@ -238,7 +324,14 @@ export default function Studio({ item, uid }) {
             </button>
           ))}
           <div className="bar">
-            <button onClick={() => edit(null)}>취소</button>
+            <button onClick={() => edit(null)}>나중에 이어 쓰기</button>
+            <button
+              onClick={() =>
+                confirm("이 초안을 지울까요?") && discard(draft.id)
+              }
+            >
+              초안 버리기
+            </button>
             <button
               className="primary"
               onClick={() => {
@@ -305,7 +398,12 @@ export default function Studio({ item, uid }) {
           {current.files.map((f) => (
             <FileLink file={f} key={f.path} />
           ))}
-          <button onClick={() => edit(current)}>노트 수정</button>
+          <button
+            disabled={busy || !!pending[current.id]}
+            onClick={() => edit(current)}
+          >
+            노트 수정
+          </button>
           <button
             onClick={() =>
               confirm("댓글을 포함해 이 노트를 삭제할까요?") &&

@@ -1,4 +1,5 @@
-import { get, set, del, values } from "idb-keyval";
+import { removable } from "./attachments";
+import { get, set, del, delMany, update, keys, getMany } from "idb-keyval";
 import { createClient } from "@supabase/supabase-js";
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env;
 export const db =
@@ -22,25 +23,91 @@ export const store = {
     if (!db)
       return item
         ? [await get(item)].filter(Boolean)
-        : (await values()).filter((x) => x?.kind);
+        : (
+            await getMany(
+              (await keys()).filter(
+                (k) => typeof k === "string" && !k.startsWith("file-"),
+              ),
+            )
+          ).filter((x) => x?.kind);
     let q = db.from("records").select("id,body").eq("owner", uid);
     if (item) q = q.eq("id", item);
     if (kind) q = q.eq("kind", kind);
     return (await check(q)).map((x) => ({ ...x.body, id: x.id }));
   },
-  async save(record, owner) {
-    if (!db) return set(record.id, record);
-    await check(
-      db
-        .from("records")
-        .upsert({ id: record.id, kind: record.kind, owner, body: record })
-        .select("id")
-        .single(),
-    );
+  async save(record, owner, original) {
+    const next = { ...record, revision: id() };
+    const conflict = () =>
+      Object.assign(Error("record changed"), { code: "conflict" });
+    if (!db) {
+      await update(record.id, (latest) => {
+        if (!!latest !== !!original || latest?.revision !== original?.revision)
+          throw conflict();
+        return next;
+      });
+      return next;
+    }
+    let query = db.from("records");
+    if (original) {
+      query = query
+        .update({ body: next })
+        .eq("owner", owner)
+        .eq("id", record.id);
+      query = original.revision
+        ? query.eq("body->>revision", original.revision)
+        : query.is("body->>revision", null);
+    } else
+      query = query.insert({
+        id: record.id,
+        kind: record.kind,
+        owner,
+        body: next,
+      });
+    const result = await query.select("id").maybeSingle();
+    if (result.error && result.error.code !== "23505") throw result.error;
+    if (!result.data) throw conflict();
+    return next;
   },
-  async remove(item) {
-    if (!db) return del(item);
-    await check(db.from("records").delete().eq("id", item).select().single());
+  async remove(item, uid, withFiles = false) {
+    let deleted;
+    if (!db) {
+      deleted = await get(item);
+      await del(item);
+    } else {
+      deleted = (
+        await check(
+          db
+            .from("records")
+            .delete()
+            .eq("id", item)
+            .eq("owner", uid)
+            .select("body")
+            .single(),
+        )
+      ).body;
+    }
+    if (!withFiles || !deleted) return true;
+    try {
+      let remaining;
+      if (db) {
+        const { data, count, error } = await db
+          .from("records")
+          .select("body", { count: "exact" })
+          .eq("owner", uid);
+        if (error || data.length !== count) return false;
+        remaining = data.map((row) => row.body);
+      } else remaining = await this.list(null, uid);
+      const paths = removable(deleted, remaining, uid, !!db);
+      if (!paths.length) return true;
+      if (!db) await delMany(paths);
+      else {
+        const removed = await check(db.storage.from("media").remove(paths));
+        if (removed.length !== paths.length) return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
   },
   async file(file, uid) {
     if (!db) {
