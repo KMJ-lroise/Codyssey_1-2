@@ -1,68 +1,45 @@
+import Falls from "./Falls";
 import { useEffect, useRef } from "react";
 import { stops } from "../lib/map";
 export function Atmosphere() {
   return (
-    <svg className="atmos" viewBox="0 0 1536 1024" aria-hidden="true">
-      <defs>
-        <linearGradient id="fall" x2="0" y2="1">
-          <stop stopColor="white" stopOpacity=".1" />
-          <stop offset=".7" stopColor="#a7eaff" />
-          <stop offset="1" stopColor="white" stopOpacity="0" />
-        </linearGradient>
-        <radialGradient id="mist">
-          <stop stopColor="#ffe6ff" stopOpacity=".32" />
-          <stop offset="1" stopColor="#eef5ff" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      {[
-        [470, 725, 135],
-        [570, 670, 150],
-        [853, 526, 110],
-        [1081, 731, 180],
-        [1190, 752, 150],
-        [815, 140, 44],
-      ].map(([x, y, h]) => (
-        <g key={x} transform={"translate(" + x + " " + y + ")"}>
-          {Array.from({ length: 10 }, (_, i) => (
-            <path
+    <>
+      <Falls />
+      <svg className="atmos" viewBox="0 0 1536 1024" aria-hidden="true">
+        <defs>
+          <radialGradient id="mist">
+            <stop stopColor="#ffe6ff" stopOpacity=".32" />
+            <stop offset="1" stopColor="#eef5ff" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {Array.from({ length: 30 }, (_, i) => (
+          <circle
+            key={i}
+            cx={(i * 307.2 + i * 23) % 1536}
+            cy={60 + ((i * 331) % 900)}
+            r={1 + (i % 3) * 0.45}
+            fill="#fff5cb"
+            className="glint"
+            style={{ animationDelay: -i * 0.33 + "s" }}
+          />
+        ))}
+        <g className="vapour">
+          {[0, 1, 2, 3].map((i) => (
+            <ellipse
               key={i}
-              stroke="url(#fall)"
-              strokeWidth={1 + (i % 3)}
-              strokeDasharray="10 42"
-              d={"M" + (i - 5) * 2 + " 0q-3 22 1 " + h}
-              className="stream"
-              style={{ animationDelay: -i * 0.17 + "s" }}
+              cx={480 + i * 167}
+              cy={840 - (i % 2) * 145}
+              rx="240"
+              ry="54"
+              fill="url(#mist)"
             />
           ))}
         </g>
-      ))}
-      {Array.from({ length: 30 }, (_, i) => (
-        <circle
-          key={i}
-          cx={(i * 307.2 + i * 23) % 1536}
-          cy={60 + ((i * 331) % 900)}
-          r={1 + (i % 3) * 0.45}
-          fill="#fff5cb"
-          className="glint"
-          style={{ animationDelay: -i * 0.33 + "s" }}
-        />
-      ))}
-      <g className="vapour">
-        {[0, 1, 2, 3].map((i) => (
-          <ellipse
-            key={i}
-            cx={480 + i * 167}
-            cy={840 - (i % 2) * 145}
-            rx="240"
-            ry="54"
-            fill="url(#mist)"
-          />
-        ))}
-      </g>
-      <g className="drift">
-        <ellipse cx="250" cy="790" rx="45" ry="16" fill="url(#mist)" />
-      </g>
-    </svg>
+        <g className="drift">
+          <ellipse cx="250" cy="790" rx="45" ry="16" fill="url(#mist)" />
+        </g>
+      </svg>
+    </>
   );
 }
 export default function Journey({ index, finish }) {
@@ -81,6 +58,26 @@ export default function Journey({ index, finish }) {
         if (e.key === "Escape") finish();
       }}
     >
+      <div
+        aria-hidden="true"
+        className={"reveal " + stops[index].path.slice(1)}
+      />
+      {index === 0 && (
+        <>
+          <div className="filmStrip" />
+          {Array.from({ length: 8 }, (_, i) => (
+            <i
+              key={i}
+              className="flyPage"
+              style={{
+                "--turn": i * 45 + "deg",
+                animationDelay: i * 0.055 + "s",
+              }}
+            />
+          ))}
+        </>
+      )}
+      {index === 1 && <div className="aurora" />}
       {index === 0 ? (
         <div className="leaves">
           {Array.from({ length: 12 }, (_, i) => (

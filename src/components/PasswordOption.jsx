@@ -43,19 +43,17 @@ export default function PasswordOption({ setup = false }) {
     }
   }
   return (
-    <details>
-      <summary>
-        {setup ? "다음 로그인용 비밀번호 설정 · 선택" : "비밀번호로 로그인"}
-      </summary>
+    <section className="credentials">
+      <h2>{setup ? "비밀번호 설정 · 변경" : "비밀번호로 로그인"}</h2>
       <p>
         {setup
           ? "12자 이상으로 정하세요. 다른 사이트에서 쓰지 않는 비밀번호를 권장해요."
-          : "마이페이지에서 비밀번호를 설정한 회원만 사용할 수 있어요."}
+          : "처음이거나 비밀번호를 잊으셨다면 아래에서 이메일로 인증해 주세요."}
       </p>
       <form onSubmit={submit}>
         {!setup && (
           <label>
-            계정 이메일
+            아이디 (이메일)
             <input name="email" type="email" required autoComplete="username" />
           </label>
         )}
@@ -85,6 +83,6 @@ export default function PasswordOption({ setup = false }) {
         </button>
         <p role="status">{msg}</p>
       </form>
-    </details>
+    </section>
   );
 }

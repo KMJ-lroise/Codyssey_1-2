@@ -191,7 +191,7 @@ nav,
   padding: 2px;
 }
 .tools button,
-summary {
+.tools summary {
   width: clamp(30px, 3cqw, 44px);
   height: clamp(30px, 3cqw, 44px);
 }
@@ -395,14 +395,6 @@ article a {
   height: 100%;
   max-width: none;
   pointer-events: none;
-}
-.stream {
-  animation: water 0.68s linear infinite;
-}
-@keyframes water {
-  to {
-    stroke-dashoffset: -52;
-  }
 }
 .glint {
   animation: shimmer 3s ease infinite;

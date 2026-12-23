@@ -1,3 +1,4 @@
+import Interior from "../components/Interior";
 import { clearDrafts } from "../lib/drafts";
 import PasswordOption from "../components/PasswordOption";
 import { useMailLimit } from "../hooks/useMailLimit";
@@ -85,6 +86,16 @@ function Login() {
   return (
     <>
       <h1>로그인</h1>
+      {db && (
+        <>
+          <PasswordOption />
+          <h2>이메일로 인증하기</h2>
+          <p>
+            링크는 한 번만 사용할 수 있어요. 인증 후 내 계정에서 비밀번호를
+            설정하세요.
+          </p>
+        </>
+      )}
       <p>관리자와 초대받은 회원 전용입니다. 첫 방문은 초대장으로 시작하세요.</p>
       {db && (
         <p>
@@ -135,7 +146,7 @@ function Login() {
                 }
               }}
             >
-              이미 받은 링크로 로그인
+              아직 사용하지 않은 링크로 로그인
             </button>
           )}
           {sent && (
@@ -170,7 +181,6 @@ function Login() {
           연결 후 사용할 수 있습니다.
         </p>
       )}
-      {db && <PasswordOption />}
     </>
   );
 }
@@ -211,9 +221,11 @@ export default function Archive() {
     return () => data.subscription.unsubscribe();
   }, []);
   const page = path.split("/")[1];
+  const place = stops.find((s) => s.path === path);
   return (
-    <main className="archive">
-      <div className="paper">
+    <main className={place ? "archive gallery" : "archive"}>
+      {place && <Interior place={place} signed={!!user} />}
+      <div className="paper" tabIndex={-1}>
         <div className="bar links">
           {stops.map((s) => (
             <Link key={s.path} to={s.path}>
