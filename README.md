@@ -1,5 +1,7 @@
 # RE:FRAME 하늘섬 기록장
 
+[사이트 열기](https://reframe-sky-archive.littlealbatross16.chatgpt.site/) · [로그인 없이 체험하기](https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1) · [GitHub 저장소](https://github.com/KMJ-lroise/Codyssey_1-2)
+
 도서관에는 감상평을, 시네마에는 제작 과정을 남깁니다. 천문대에서는 포트폴리오로 고른 작품을 모아 볼 수 있어요. 전시용으로 고르는 일과 인터넷에 공개하는 일은 따로 설정합니다.
 
 ## 내 컴퓨터에서 실행하기
@@ -29,19 +31,19 @@ Node.js 22.12 이상을 설치하고 압축을 푼 폴더에서 터미널을 엽
 
 새 Supabase 프로젝트에서 다음 순서로 준비합니다.
 
-1. SQL Editor에서 supabase/schema.sql을 한 번 실행하고 이어서 supabase/access.sql을 한 번 실행합니다. 기존 데이터가 있는 프로젝트에는 바로 실행하지 마세요.
-2. Authentication의 Users에서 관리자 이메일을 인증된 사용자로 등록하고 사용자 UUID를 복사합니다. 아래 SQL에서 따옴표 안의 UUID 자리를 바꾸고 실행하세요.
+1. SQL Editor에서 supabase 폴더의 schema.sql → access.sql → guard.sql → gallery.sql 순서로 각각 한 번 실행합니다. 이미 설치한 프로젝트에서는 다시 실행하지 마세요.
+2. 이메일 인증을 켜고 아래 예시를 실제 관리자 이메일로 바꾸어 SQL Editor에서 한 번 실행하세요. 이메일 주소는 GitHub에 올리지 않습니다.
 
 ~~~sql
-insert into public.members(uid,name,role) values ('UUID','관리자','admin');
+insert into reframe_private.founder(email) values ('owner@example.com');
 ~~~
 
-3. Authentication의 Hooks에서 Before User Created에 public.before_signup을 연결하세요. 연결 전에는 일반 가입 차단이 완성되지 않습니다. 다른 로그인 제공자는 끄고 이메일 가입과 인증은 켜세요. 이메일 템플릿 Confirm signup과 Magic Link 양쪽에 {{ .Token }}을 넣으세요. 실제 수신자에게 보내려면 발송 가능한 SMTP도 설정합니다.
+3. guard.sql이 초대장과 첫 관리자 이메일을 검사합니다. 별도의 Before User Created 훅을 켜지 마세요. Authentication에서 Site URL을 배포 주소로 설정하고 같은 주소를 Redirect URLs에 등록하세요. 이메일 템플릿 Confirm signup과 Magic Link에 {{ .Token }}을 넣으면 인증번호로 로그인할 수 있습니다. 외부 수신자에게 보내려면 SMTP를 설정합니다. 첫 관리자는 등록한 이메일로 로그인해 인증을 마쳐야 해요. 초대장을 이메일 링크로 인증했다면 같은 브라우저의 초대장 창으로 돌아가세요.
 4. .env.example을 .env로 복사합니다. VITE_SUPABASE_URL에 프로젝트 URL, VITE_SUPABASE_ANON_KEY에 브라우저용 publishable 또는 anon 키를 입력하세요. 관리자용 service_role 키는 사용하지 마세요. .env는 Git에서 제외됩니다. 서버를 다시 켜고 로그인하세요.
 5. 관리자에서 열람용 또는 회원가입용 링크를 만듭니다. 지정 이메일 또는 먼저 인증과 입장을 완료한 이메일에 연결합니다. 회원은 승인 전에는 작성할 수 없어요. 공동 작업 권한에 더해 글쓴이가 작품에서 작업자를 지정해야 합니다. 버전 이름과 영상 공유는 노트별로 켜세요. 작업자는 원글을 바꿀 수 없습니다.
 6. 배포 서비스에 같은 환경변수를 별도로 등록하고 VITE_HASH=true로 설정해 빌드합니다. npm run build 결과인 dist를 배포합니다. 주소에 #이 들어가면 페이지를 새로고침해도 홈으로 튕기지 않아요. 일반 주소를 쓰려면 VITE_HASH를 지우고 모든 화면 경로를 index.html로 연결하세요.
 
-공개 범위는 기본 비공개입니다. 초대 공개는 유효한 초대가 있거나 열람 권한을 받은 회원에게 보여요. 전체 공개는 일반 방문자도 볼 수 있어요. 기간은 한국 시간이며 기한이 지나면 새 조회에서 숨깁니다. 별도로 지정된 공동 작업자는 계속 접근할 수 있어요. 공개 페이지는 허용한 텍스트와 완성 영상 주소를 표시합니다. 직접 올린 제작 영상은 본인과 허용한 공동 작업자용입니다. 공개할 외부 영상의 공유 설정도 확인하세요.
+공개 범위는 기본 비공개입니다. 초대 공개는 유효한 초대가 있거나 열람 권한을 받은 회원에게 보여요. 전체 공개는 일반 방문자도 볼 수 있어요. 기간은 한국 시간이며 기한이 지나면 새 조회에서 숨깁니다. 별도로 지정된 공동 작업자는 계속 접근할 수 있어요. 표지와 업로드한 완성본은 기본 비공개입니다. 완성본은 프로젝트 수정에서 파일을 고른 뒤 항목 공개 범위도 정하세요. 이미 발급한 파일 주소는 최대 5분 더 유효할 수 있어요. 공개할 외부 영상의 공유 설정도 확인하세요.
 
 방문 로그의 IP는 서버가 해당 헤더를 제공할 때만 기록됩니다. 관리자 화면은 최근 90일 기록만 조회하며 자동 삭제는 별도로 설정해야 합니다. 운영 전 보관 기간, 동의문, 파일 정리와 메일 발송을 검토하세요. 복사 제한은 실수 방지용이며 화면 캡처나 외부 영상 주소 재공유를 완전히 막을 수 없습니다. 파일은 글 삭제 후에도 저장소에 남을 수 있습니다.
 
@@ -54,13 +56,3 @@ React 19, JavaScript, React Router, Vite, CSS, Supabase Auth·Postgres·Storage,
 - useRecords의 useEffect는 화면을 연 뒤와 분류, 사용자, 기록 번호, 재시도 횟수가 달라질 때 실행됩니다. 기다리는 중, 실패와 재시도, 빈 목록, 성공을 나눠 표시해요. 화면을 떠난 뒤 도착한 옛 응답은 무시합니다.
 - 검색어를 바꾸면 목록이, 포스터를 누르면 본문이, 댓글 상태를 바꾸면 그래프가 바뀝니다. Shelf의 useMemo는 목록과 조건이 같으면 앞서 계산한 결과를 다시 씁니다. Settings Context는 화면 전체에서 테마와 소리 설정을 공유합니다.
 - npm test는 PGlite로 권한 규칙을 검사합니다. 실제 서버의 메일 발송과 파일 전송은 별도 검증이 필요합니다.
-
-### 이 배포본의 추가 가입 보호
-
-이 프로젝트에서는 schema.sql, access.sql 다음에 guard.sql을 적용했습니다. 새로 설치한다면 이메일 확인을 켜고, guard.sql 적용 뒤 SQL Editor에서 아래 예시를 실제 소유자 이메일로 바꾸어 한 번 실행하세요. 이 방식에서는 위의 수동 회원 등록과 Before User Created 훅을 생략하세요. 두 방식을 동시에 쓰면 첫 관리자 가입이 차단될 수 있습니다.
-
-~~~sql
-insert into reframe_private.founder(email) values ('owner@example.com');
-~~~
-
-첫 관리자는 로그인 메뉴에서 등록한 이메일을 인증하면 됩니다. 이메일 링크를 쓸 때는 Supabase의 Site URL을 배포 주소로 설정하세요. 초대 메일의 링크를 열었다면 같은 브라우저의 초대장으로 돌아가세요. 인증번호 방식은 위의 이메일 템플릿 설정이 필요합니다. ?demo=1을 주소의 # 앞에 넣으면 서버 로그인 없이 체험할 수 있습니다.

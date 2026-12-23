@@ -146,7 +146,7 @@ export default function Archive() {
             <h1>내 계정</h1>
             <p>{user.email || "체험 사용자"}</p>
             {!db && (
-              <a href="/reframe-source.zip" download>
+              <a href="https://github.com/KMJ-lroise/Codyssey_1-2/archive/refs/heads/main.zip">
                 소스 코드 내려받기
               </a>
             )}

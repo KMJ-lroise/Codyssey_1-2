@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { db } from "../lib/store";
-import { Notice, Field } from "../components/Fields";
+import { Cover, Notice, Field } from "../components/Fields";
 import Player, { TimeText, formatTime, parseVideo } from "../components/Player";
 import { exposed } from "../components/Sharing";
 async function checked(q) {
@@ -10,7 +10,7 @@ async function checked(q) {
   if (error) throw error;
   return data;
 }
-function Remote({ query, children }) {
+function Remote({ query, children, refresh }) {
   const [result, set] = useState(null),
     [error, warn] = useState(false);
   function load() {
@@ -19,7 +19,16 @@ function Remote({ query, children }) {
       .then(set)
       .catch(() => warn(true));
   }
-  useEffect(load, []);
+  useEffect(() => {
+    load();
+    if (!refresh) return;
+    const timer = setInterval(load, 30000);
+    window.addEventListener("focus", load);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("focus", load);
+    };
+  }, []);
   return error ? (
     <Notice
       error="접근할 수 없습니다. 권한과 연결 상태를 확인하세요."
@@ -450,6 +459,7 @@ export function Team({ item, uid }) {
 }
 function SharedWork({ id, body, artist }) {
   const dummy = useRef();
+  const [failed, fail] = useState(false);
   useEffect(() => {
     db.rpc("record_visit", { r: id }).then(() => {});
   }, [id]);
@@ -462,21 +472,47 @@ function SharedWork({ id, body, artist }) {
     >
       <small>RE:FRAME · 무단 복제 및 배포 금지</small>
       <h2>{body.title}</h2>
+      {body.cover && (
+        <div className="cover">
+          <Cover item={body} />
+        </div>
+      )}
       {Object.entries(body)
         .filter(
           ([k, v]) =>
-            v && !["id", "kind", "entries", "title", "film"].includes(k),
+            v &&
+            ![
+              "id",
+              "kind",
+              "entries",
+              "title",
+              "film",
+              "cover",
+              "finalFile",
+            ].includes(k),
         )
         .map(([k, v]) => (
           <p key={k}>
             {exposed[k] || k} · {v}
           </p>
         ))}
-      {parseVideo(body.film) && (
-        <Player entry={{ link: body.film }} api={dummy} onError={() => {}} />
+      {failed && <Notice error="영상 재생이 제한되어 있습니다." />}
+      {(body.finalFile || parseVideo(body.film)) && (
+        <Player
+          key={body.finalFile || body.film}
+          entry={{ link: body.film, video: body.finalFile }}
+          api={dummy}
+          onError={() => fail(true)}
+        />
       )}
       {artist && (
-        <Remote query={() => checked(db.rpc("allowed", { cap: "feedback" }))}>
+        <Remote
+          query={async () =>
+            (await db.auth.getSession()).data.session
+              ? checked(db.rpc("allowed", { cap: "feedback" }))
+              : false
+          }
+        >
           {(ok) => (ok ? <Discussion record={id} owner={false} /> : null)}
         </Remote>
       )}
@@ -489,6 +525,7 @@ function SharedWork({ id, body, artist }) {
 export function Shared({ artist, wanted }) {
   return (
     <Remote
+      refresh
       query={() =>
         checked(
           db.rpc("showcase", {
@@ -504,9 +541,28 @@ export function Shared({ artist, wanted }) {
             {artist ? "공개 작품" : "공동 작업"} · {rows.length}
           </h1>
           {!rows.length && <Notice text="열람 가능한 작품이 없습니다." />}
-          {rows.map((row) => (
-            <SharedWork key={row.id} {...row} artist={artist} />
-          ))}
+          {artist && !wanted ? (
+            <div className="shelf portfolio">
+              {rows.map(({ id, body }) => (
+                <Link
+                  className="book"
+                  key={id}
+                  to={"/portfolio/" + artist + "/" + id}
+                >
+                  <Cover item={body} />
+                  <strong>{body.title}</strong>
+                  <small>{body.category}</small>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <>
+              {artist && <Link to={"/portfolio/" + artist}>← 전체 목록</Link>}
+              {rows.map((row) => (
+                <SharedWork key={row.id} {...row} artist={artist} />
+              ))}
+            </>
+          )}
         </>
       )}
     </Remote>

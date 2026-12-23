@@ -51,7 +51,16 @@ export default function Studio({ item, uid }) {
     wait(true);
     warn("");
     try {
-      await store.save({ ...item, entries: next }, uid);
+      await store.save(
+        {
+          ...item,
+          entries: next,
+          finalFile: next.some((e) => e.video === item.finalFile)
+            ? item.finalFile
+            : "",
+        },
+        uid,
+      );
       setEntries(next);
       select(k);
       edit(null);

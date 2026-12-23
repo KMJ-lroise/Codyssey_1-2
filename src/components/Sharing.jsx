@@ -8,6 +8,8 @@ export const exposed = {
   text: "본문",
   tags: "태그",
   film: "완성 영상 주소",
+  cover: "표지 이미지",
+  finalFile: "업로드한 완성본",
 };
 export function Sharing({ draft, put }) {
   return (
@@ -42,8 +44,33 @@ export function Sharing({ draft, put }) {
           onChange={(v) => put("film", v)}
         />
       )}
+      {draft.kind === "projects" && (
+        <label>
+          공유할 완성본 선택
+          <select
+            value={draft.finalFile || ""}
+            onChange={(e) => put("finalFile", e.target.value)}
+          >
+            <option value="">공유하지 않음</option>
+            {draft.entries
+              .filter((e) => e.video)
+              .map((e) => (
+                <option key={e.id} value={e.video}>
+                  {e.name}
+                </option>
+              ))}
+          </select>
+          표지와 완성본은 아래 항목의 공개 범위도 정해야 보여요.
+        </label>
+      )}
       <div className="columns">
-        {[...Object.keys(exposed), ...metadata[draft.kind]].map((k) => (
+        {[
+          ...Object.keys(exposed).filter(
+            (k) =>
+              draft.kind === "projects" || !["film", "finalFile"].includes(k),
+          ),
+          ...metadata[draft.kind],
+        ].map((k) => (
           <Field
             key={k}
             label={exposed[k] || k}
