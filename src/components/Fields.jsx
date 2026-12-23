@@ -51,8 +51,14 @@ export function useMedia(path) {
 }
 export function Cover({ item }) {
   const url = useMedia(item.cover);
-  return url ? (
-    <img src={url} alt={item.title} />
+  const [failed, fail] = useState("");
+  return url && failed !== url ? (
+    <img
+      draggable={false}
+      onError={() => fail(url)}
+      src={url}
+      alt={item.title}
+    />
   ) : (
     <div className={"default " + item.kind}>
       <b>{item.category}</b>

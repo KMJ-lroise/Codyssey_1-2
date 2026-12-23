@@ -46,6 +46,7 @@ export const pages = {
   "/projects/new": "영상 프로젝트 만들기",
   "/projects/:id": "영상 프로젝트 상세",
   "/projects/:id/edit": "영상 프로젝트 수정",
+  "/portfolio/preview/:id": "내 포트폴리오 작품",
   "/portfolio/:username": "포트폴리오",
   "/portfolio/:username/:id": "공개 작품",
   "/invite/:token": "초대장",

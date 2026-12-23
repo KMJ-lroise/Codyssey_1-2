@@ -32,7 +32,7 @@
 .archive {
   background:
     linear-gradient(#10193066, #101930ed),
-    url("./islands.png") center/cover fixed;
+    url("./islands.png") center/auto max(120vh, 85vw) fixed;
   min-height: calc(100svh - 90px);
   padding: 4vw 3vw 10vw;
 }
@@ -263,9 +263,7 @@
   accent-color: #f9cb85;
   max-width: 45%;
 }
-.motion .book:hover {
-  transform: translateY(-5px);
-}
+
 @media (max-width: 720px) {
   .app:has(.archive) .times {
     display: none;
@@ -332,4 +330,386 @@
 }
 .draftBanner strong {
   margin-right: 12px;
+}
+.collectionHead {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 20px 0 22px;
+  padding: clamp(20px, 4vw, 36px);
+  min-height: 184px;
+  border-radius: 14px;
+  border: 1px solid #e0ba7e70;
+  background: linear-gradient(105deg, #211624, #54342b);
+}
+.collectionHead::before,
+.collectionHead::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.collectionHead::before {
+  background: url("./islands.png") -80% 24% / 162% auto no-repeat;
+  mask-image: linear-gradient(to left, #000 15%, transparent 52%);
+}
+.collectionHead::after {
+  background: linear-gradient(0deg, #110e20ad, transparent 70%);
+}
+.collectionHead.projects {
+  background: linear-gradient(115deg, #17142c, #1f4767);
+}
+.collectionHead.projects::before {
+  transform: none;
+  background-position: right 32%;
+  mask-image: linear-gradient(to left, #000 15%, transparent 68%);
+}
+.collectionHead.portfolio {
+  background: linear-gradient(125deg, #171a44 10%, #1c4168 45%, #49988d);
+}
+.collectionHead.portfolio::before {
+  background-position: 31% 32%;
+  background-size: 155% auto;
+  transform: none;
+  mask-image: linear-gradient(to left, #000 16%, transparent 73%);
+}
+.collectionHead.portfolio::after {
+  background:
+    linear-gradient(168deg, transparent 42%, #5efdd130 54%, transparent 65%),
+    linear-gradient(0deg, #11193788, transparent);
+}
+.collectionHead h1 {
+  margin: 10px 0 5px;
+  font-size: clamp(25px, 4vw, 38px);
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+.collectionHead small {
+  font:
+    13px Georgia,
+    serif;
+  letter-spacing: 0.18em;
+}
+.collectionHead span {
+  font-size: 14px;
+  color: #eee4d7;
+}
+.collectionHead a {
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 22px #10122c88;
+}
+.archive .filters {
+  gap: 8px;
+  margin: 16px 0 12px;
+}
+.filters input {
+  flex: 1 1 186px;
+}
+.archive .filters :is(select, button) {
+  margin: 0;
+  padding: 9px 11px;
+  font-size: 14px;
+}
+.archive .shelf .book {
+  position: relative;
+  width: 100%;
+  align-items: flex-start;
+  text-align: left;
+  margin: 0;
+  border-radius: 6px;
+}
+.book:focus-visible {
+  outline: 2px solid #ffdc90;
+  outline-offset: 5px;
+}
+.book .binding {
+  display: block;
+  position: relative;
+  width: 100%;
+  perspective: 800px;
+}
+.binding :is(img, .default) {
+  display: grid;
+  border-radius: 5px;
+  position: relative;
+  object-fit: cover;
+}
+.binding img {
+  display: block;
+}
+.archive .shelf.reviews:not(.compact) {
+  padding: 28px clamp(10px, 2.4vw, 26px) 32px;
+  gap: 32px clamp(16px, 3vw, 34px);
+  border-radius: 12px;
+  border: 1px solid #b98c5559;
+  overflow: hidden;
+  box-shadow: inset 0 6px 32px #050312a6;
+  background:
+    repeating-linear-gradient(90deg, #c5853e07 0 2px, transparent 2px 9px),
+    linear-gradient(120deg, #39242b, #211a25 70%, #332029);
+}
+.reviews:not(.compact) .binding {
+  margin-bottom: 10px;
+}
+.reviews:not(.compact) .binding:before {
+  content: "";
+  position: absolute;
+  left: -40px;
+  right: -40px;
+  bottom: -11px;
+  height: 13px;
+  background: linear-gradient(
+    #c69c63,
+    #90613d 31%,
+    #593320 32%,
+    #a97646 40%,
+    #47291b 93%,
+    #291914
+  );
+  box-shadow: 0 8px 10px #09081291;
+}
+.reviews .binding:after {
+  content: "";
+  inset: 0;
+  position: absolute;
+  background: linear-gradient(
+    90deg,
+    #09081560,
+    transparent 3%,
+    #fff2 4%,
+    #0807134d 6%,
+    transparent 8%
+  );
+  border-radius: 5px;
+  pointer-events: none;
+}
+.reviews .binding :is(img, .default) {
+  box-shadow:
+    3px 1px #efddbb,
+    5px 2px #624333,
+    10px 2px 15px #08071788;
+}
+.motion .book .binding :is(img, .default),
+.motion .reviews .binding:after {
+  transition: transform 0.28s ease;
+}
+@media (hover: hover) {
+  .motion .book:hover .binding :is(img, .default),
+  .motion .reviews .book:hover .binding:after {
+    transform: translateY(-5px) rotateY(-5deg);
+  }
+}
+.shelf .book small {
+  font-size: 13px;
+  color: #d1c3b7;
+}
+.shelf .book strong {
+  font-weight: 550;
+  line-height: 1.45;
+}
+.favoriteMark {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 4px 7px;
+  border-radius: 50%;
+  color: #ffd095;
+  background: #131731dc;
+}
+.archive .shelf:is(.portfolio, .projects) {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 26px;
+}
+.portfolio .binding :is(img, .default) {
+  aspect-ratio: 16/9;
+}
+.archive .shelf.compact {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-top: 8px;
+}
+.archive .shelf.compact .book {
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  column-gap: 20px;
+  row-gap: 2px;
+  padding: 12px 3px;
+  border-bottom: 1px solid #6c7b984a;
+}
+.compact .binding {
+  grid-row: 1/3;
+  align-self: center;
+}
+.compact .book strong {
+  align-self: end;
+  padding-right: 34px;
+}
+.compact .book small {
+  align-self: start;
+}
+.compact .book:hover {
+  background: #ffffff08;
+}
+.starFill {
+  letter-spacing: 2px;
+  display: inline-block;
+  background: linear-gradient(90deg, #ffca69 var(--fill), #57647e var(--fill));
+  background-clip: text;
+  color: transparent;
+  font-size: 22px;
+}
+.screening {
+  text-align: center;
+}
+.screening small {
+  display: block;
+  margin-bottom: 12px;
+}
+.screening video {
+  max-height: 65vh;
+}
+.feature .cover.portfolio {
+  width: min(100%, 580px);
+}
+.feature .cover.portfolio :is(img, .default) {
+  aspect-ratio: 16/9;
+}
+@media (max-width: 620px) {
+  .collectionHead {
+    gap: 8px;
+    padding: 18px;
+    min-height: 155px;
+  }
+  .collectionHead.reviews::before {
+    background-size: 200% auto;
+    background-position: -40% 20%;
+    mask-image: linear-gradient(to left, #000 18%, transparent 60%);
+  }
+  .collectionHead.portfolio::before {
+    background-size: auto 180%;
+    background-position: 28% 26%;
+  }
+  .collectionHead a {
+    font-size: 13px;
+    padding: 9px;
+  }
+  .collectionHead small {
+    font-size: 10px;
+  }
+  .archive .filters input {
+    flex: 1 1 100%;
+  }
+  .archive .filters :is(select, button) {
+    font-size: 13px;
+    padding: 8px;
+  }
+  .archive .shelf.reviews:not(.compact) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .book strong {
+    font-size: 14px;
+  }
+  .archive .numbers {
+    gap: 2px;
+  }
+  .archive .numbers button {
+    min-width: 28px;
+    padding: 7px 6px;
+    margin: 2px;
+  }
+}
+
+.archive .filters {
+  margin-bottom: 16px;
+}
+.archive .calendar {
+  gap: 5px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.archive .calendar button {
+  padding: 4px;
+  gap: 4px;
+  min-width: 0;
+}
+.calendar .counts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.calendar .counts span,
+.calendarLegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.calendarLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  font-size: 14px;
+  padding: 8px 0 20px;
+}
+.calendar svg,
+.calendarLegend svg {
+  color: #ffd293;
+}
+.calendar svg.clap,
+.calendarLegend svg.clap {
+  color: #8ee7e3;
+}
+.calendar [aria-pressed="true"] svg {
+  color: inherit;
+}
+.calendar .counts span {
+  min-width: 26px;
+}
+.archive .calendarLinks {
+  display: grid;
+  gap: 8px;
+}
+.archive .calendarLinks a {
+  justify-content: flex-start;
+  margin: 0;
+  text-align: left;
+  gap: 12px;
+}
+@media (max-width: 620px) {
+  .archive .calendar {
+    gap: 3px;
+  }
+  .archive .calendar button {
+    padding: 4px 1px;
+    font-size: 14px;
+    border-radius: 7px;
+    justify-content: flex-start;
+    min-height: 74px;
+  }
+  .calendar .counts {
+    font-size: 12px;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
+.archive .shelf:not(.compact) .book {
+  justify-content: flex-start;
+}
+.archive .shelf:not(.compact) .binding {
+  flex: none;
+}
+.archive .shelf .binding img {
+  object-fit: cover;
+}
+.archive .filters button:focus-visible,
+.archive .book:focus-visible {
+  outline: 2px solid #ffdc90;
 }

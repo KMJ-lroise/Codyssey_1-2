@@ -1,8 +1,14 @@
+import {
+  CollectionHeading,
+  Tile,
+  Score,
+  Screening,
+} from "../components/Collection";
 import { clearDrafts } from "../lib/drafts";
 import { Team, Discussion } from "./Access";
 import { db } from "../lib/store";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useLayoutEffect } from "react";
 import { Cover, Notice } from "../components/Fields";
 import { store } from "../lib/store";
 import { metadata } from "../lib/fields";
@@ -16,9 +22,16 @@ export default function Shelf({
 }) {
   const nav = useNavigate(),
     location = useLocation();
-  const [filter, set] = useState(
-    location.state?.filter || { q: "", category: "전체", sort: "최신순" },
-  );
+  const defaults = {
+    q: "",
+    category: "전체",
+    sort: "최신순",
+    fav: false,
+    view: "표지",
+  };
+  const filter = location.state?.filter || defaults;
+  const set = (next) =>
+    nav(location.pathname, { replace: true, state: { filter: next } });
   const [opened, open] = useState(false),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
@@ -42,7 +55,25 @@ export default function Shelf({
   const index = list.findIndex((x) => x.id === selected),
     item = list[index];
   const base = "/" + kind;
-  const go = (i) => nav(base + "/" + list[i].id, { state: { filter } });
+  const anchor = "reframe:shelf:" + uid + ":" + kind;
+  function go(i) {
+    const id = list[i].id;
+    try {
+      sessionStorage.setItem(anchor, id);
+    } catch {}
+    nav((portfolio ? "/portfolio/preview/" : base + "/") + id, {
+      state: { filter },
+    });
+  }
+  let last = location.state?.focus;
+  if (!selected && !last)
+    try {
+      last ||= sessionStorage.getItem(anchor);
+    } catch {}
+
+  useLayoutEffect(() => {
+    if (selected) window.scrollTo(0, 0);
+  }, [selected]);
   const title = portfolio
     ? "포트폴리오"
     : kind === "reviews"
@@ -73,21 +104,29 @@ export default function Shelf({
         {location.state?.cleanupFailed && (
           <Notice error="기록은 삭제했지만 파일 일부가 저장소에 남아 있을 수 있어요." />
         )}
-        <div className="bar">
-          <h1>
-            {title}{" "}
-            <small>
-              {list.length} / {rows.length}
-            </small>
-          </h1>
-          {!portfolio && (
+        <CollectionHeading
+          kind={kind}
+          title={title}
+          count={list.length}
+          total={rows.length}
+        >
+          {!portfolio ? (
             <Link className="primary" to={base + "/new"}>
               ＋ 새 기록
             </Link>
+          ) : (
+            <Link to="/projects">내 영상 기록</Link>
           )}
-        </div>
-        <div className="bar">
+        </CollectionHeading>
+        {portfolio && (
+          <p>
+            내가 고른 작품을 모아 보는 공간입니다. 여기에 담아도 자동으로
+            공개되지 않아요.
+          </p>
+        )}
+        <div className="bar filters">
           <input
+            aria-label="작품 검색"
             placeholder="작품 이름 또는 태그 검색"
             value={filter.q}
             onChange={(e) => set({ ...filter, q: e.target.value })}
@@ -117,30 +156,64 @@ export default function Shelf({
               {filter.fav ? "♥" : "♡"} 즐겨찾기
             </button>
           )}
+          <button
+            aria-label="보기 방식 전환"
+            onClick={() =>
+              set({ ...filter, view: filter.view === "목록" ? "표지" : "목록" })
+            }
+          >
+            {filter.view === "목록" ? "표지 보기" : "목록 보기"}
+          </button>
+          {(filter.q ||
+            filter.fav ||
+            filter.category !== "전체" ||
+            filter.sort !== "최신순") && (
+            <button onClick={() => set({ ...defaults, view: filter.view })}>
+              검색 초기화
+            </button>
+          )}
         </div>
         {!list.length && (
           <Notice
             text={
-              rows.length ? "조건에 맞는 작품이 없어요." : "아직 작품이 없어요."
+              rows.length
+                ? "조건에 맞는 작품이 없어요."
+                : portfolio
+                  ? "내 영상 기록에서 작품을 수정하고 ‘내 포트폴리오 미리보기에 추가’를 선택해 주세요."
+                  : "아직 작품이 없어요."
             }
           />
         )}
-        <div className={"shelf " + kind}>
+        <div
+          className={
+            "shelf " + kind + (filter.view === "목록" ? " compact" : "")
+          }
+        >
           {list.map((x, i) => (
-            <button className="book" key={x.id} onClick={() => go(i)}>
-              <Cover item={x} />
-              <strong>{x.title}</strong>
-              <small>
-                {x.date} · {x.show || x.category}
-              </small>
-            </button>
+            <Tile
+              key={x.id}
+              item={x}
+              remember={last === x.id}
+              onClick={() => go(i)}
+            />
           ))}
         </div>
       </>
     );
-  if (!item) return <Notice text="작품을 찾을 수 없습니다." />;
+  if (!item)
+    return (
+      <>
+        <Notice text="작품을 찾을 수 없습니다." />
+        <Link to={base}>전체 목록</Link>
+      </>
+    );
   return (
     <>
+      {location.state?.day && (
+        <Link to="/calendar" state={{ day: location.state.day }}>
+          ← {location.state.day} 캘린더
+        </Link>
+      )}
       {location.state?.saved && <Notice text="저장했습니다." />}
       <div className="feature">
         <button
@@ -151,15 +224,13 @@ export default function Shelf({
           <Cover item={item} />
         </button>
         <h1>{item.title}</h1>
-        <div className="stars">
-          {item.score === "미평가"
-            ? "☆☆☆☆☆"
-            : "★".repeat(Math.floor(+item.score || 0)) +
-              " " +
-              (item.score || "")}
-        </div>
+        <Score value={item.score} />
         <div className="numbers">
-          <button disabled={!index} onClick={() => go(index - 1)}>
+          <button
+            aria-label="이전 작품"
+            disabled={!index}
+            onClick={() => go(index - 1)}
+          >
             ‹
           </button>
           {list.map(
@@ -175,6 +246,7 @@ export default function Shelf({
               ),
           )}
           <button
+            aria-label="다음 작품"
             disabled={index === list.length - 1}
             onClick={() => go(index + 1)}
           >
@@ -184,13 +256,14 @@ export default function Shelf({
         <p>
           {index + 1} / {list.length}
         </p>
-        <Link to={base} state={{ filter }}>
+        <Link to={base} state={{ filter, focus: item.id }}>
           전체 목록
         </Link>
         <button onClick={() => open(!opened)}>
           {opened ? "접기" : "상세 기록 열기"}
         </button>
       </div>
+      {portfolio && <Screening item={item} />}
       {opened && (
         <section>
           <h2>{item.title}</h2>
@@ -242,7 +315,9 @@ export default function Shelf({
           )}
         </>
       )}
-      {kind === "projects" && !portfolio && <Studio item={item} uid={uid} />}
+      {kind === "projects" && !portfolio && (
+        <Studio item={item} uid={uid} note={location.state?.note} />
+      )}
     </>
   );
 }

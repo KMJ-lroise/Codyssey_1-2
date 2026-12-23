@@ -1,3 +1,4 @@
+import { Tile, CollectionHeading } from "../components/Collection";
 import { useMailLimit } from "../hooks/useMailLimit";
 import EmailProof from "../components/EmailProof";
 import { confirmMail } from "../lib/store";
@@ -672,22 +673,25 @@ export function Shared({ artist, wanted }) {
     >
       {(rows) => (
         <>
-          <h1>
-            {artist ? "공개 작품" : "공동 작업"} · {rows.length}
-          </h1>
+          {artist && !wanted ? (
+            <CollectionHeading
+              kind="portfolio"
+              title="공개 작품"
+              count={rows.length}
+              total={rows.length}
+            />
+          ) : !artist ? (
+            <h1>공동 작업 · {rows.length}</h1>
+          ) : null}
           {!rows.length && <Notice text="열람 가능한 작품이 없습니다." />}
           {artist && !wanted ? (
             <div className="shelf portfolio">
               {rows.map(({ id, body }) => (
-                <Link
-                  className="book"
+                <Tile
                   key={id}
+                  item={body}
                   to={"/portfolio/" + artist + "/" + id}
-                >
-                  <Cover item={body} />
-                  <strong>{body.title}</strong>
-                  <small>{body.category}</small>
-                </Link>
+                />
               ))}
             </div>
           ) : (

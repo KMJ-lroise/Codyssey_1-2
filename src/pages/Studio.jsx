@@ -6,10 +6,11 @@ import { post, stages, tasks } from "../lib/fields";
 import { store, id, today } from "../lib/store";
 import { Field, Notice, FileLink } from "../components/Fields";
 import Player, { TimeText, formatTime, parseVideo } from "../components/Player";
-export default function Studio({ item, uid }) {
+export default function Studio({ item, uid, note }) {
+  const start = item.entries?.find((entry) => entry.id === note);
   const [entries, setEntries] = useState(item.entries || []),
-    [tab, choose] = useState("편집"),
-    [key, select] = useState(null);
+    [tab, choose] = useState(start?.tab || "편집"),
+    [key, select] = useState(start?.id || null);
   const storageKey = draftKey(uid, "notes", item.id);
   const [pending, preserve] = useState(() => readDraft(storageKey) || {});
   const [failed, fail] = useState(false);

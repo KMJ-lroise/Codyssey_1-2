@@ -32,7 +32,7 @@ function App() {
     >
       <Settings.Provider value={s}>
         <Controls />
-        <Routes location={pathname} key={pathname}>
+        <Routes key={pathname}>
           <Route path="/" element={<Home motion={s.motion} />} />
           {Object.entries(pages).map(([path, name]) => (
             <Route
