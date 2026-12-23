@@ -277,7 +277,7 @@
   0%,
   54% {
     opacity: 0;
-    transform: scale(1.7);
+    transform: scale(1.18);
   }
   77% {
     opacity: 0.92;
@@ -330,6 +330,7 @@
     ),
     radial-gradient(ellipse at 45% 39%, #58fef9, #9257ef44 9%, transparent 15%),
     radial-gradient(ellipse at 65% 39%, #99fff4, #9467ff66 10%, transparent 16%);
+  transform-origin: 55.34% 25.88%;
   animation: polarLight 3s both;
   mix-blend-mode: screen;
 }
@@ -338,12 +339,12 @@
     opacity: 0;
   }
   36% {
-    opacity: 0.6;
+    opacity: 0.38;
   }
   72%,
   100% {
     opacity: 1;
-    transform: scale(2.6);
+    transform: scale(1.65);
     filter: brightness(2);
   }
 }
@@ -376,8 +377,8 @@
   }
 }
 .world.visiting1 {
-  transform-origin: 55% 27% !important;
-  transform: scale(2.35) !important;
+  transform-origin: 55.34% 25.88% !important;
+  transform: scale(1.86) !important;
 }
 .world.visiting2 {
   transform-origin: 98% 42% !important;
@@ -511,4 +512,150 @@
 .interior.reviews {
   --x: 30%;
   --y: 64%;
+}
+svg.instrument {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  animation: materialize 0.32s both;
+}
+@keyframes materialize {
+  from {
+    opacity: 0;
+  }
+}
+.ringBackdrop {
+  opacity: 0;
+  filter: var(--filter, none);
+}
+.visiting1 .ringBackdrop {
+  opacity: 1;
+  transition: opacity 0.26s;
+}
+.starFlare,
+.prismFlare {
+  mix-blend-mode: screen;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: flare 2.45s both;
+}
+.prismFlare {
+  filter: hue-rotate(139deg);
+  animation-delay: 0.14s;
+}
+@keyframes flare {
+  0% {
+    opacity: 0.08;
+    transform: scale(0.45);
+  }
+  60% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(4);
+  }
+}
+.interior.reviews {
+  container-type: size;
+}
+svg.floatingVolume {
+  position: absolute;
+  max-width: none;
+  width: max(100cqw, 177.683cqh);
+  height: auto;
+  left: 32%;
+  top: 50%;
+  transform: translate(-32%, -50%);
+  pointer-events: none;
+  z-index: -2;
+}
+.volumeLift,
+.sheetLift {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bookHover ease-in-out infinite alternate;
+}
+.sheetLift {
+  animation-name: pageHover;
+}
+@keyframes bookHover {
+  from {
+    transform: translate(0, 3px) rotate(-0.35deg);
+  }
+  to {
+    transform: translate(1px, -6px) rotate(0.55deg);
+  }
+}
+@keyframes pageHover {
+  0% {
+    transform: translate(-2px, 4px) rotate(-4deg);
+  }
+  50% {
+    transform: translate(2px, -2px) rotate(5deg);
+  }
+  100% {
+    transform: translate(4px, -10px) rotate(-3deg);
+  }
+}
+.skySilk {
+  position: absolute;
+  inset: -8% -25% 0;
+  pointer-events: none;
+  mask-image: linear-gradient(black, rgba(0, 0, 0, 0.56) 47%, transparent 93%);
+  mix-blend-mode: screen;
+  overflow: hidden;
+}
+.skySilk i {
+  position: absolute;
+  inset: 0;
+  transform-origin: top;
+  background: repeating-linear-gradient(
+    99deg,
+    transparent 0 4%,
+    #baf5ff55 6%,
+    #87fff933 6.7%,
+    transparent 9%,
+    #c596ff52 15%,
+    transparent 19%
+  );
+  filter: blur(9px);
+  opacity: 0.55;
+}
+.skySilk i:nth-child(2) {
+  transform: scaleX(-1);
+  background-size: 75% 100%;
+  opacity: 0.4;
+}
+.motion .skySilk i {
+  animation: skyFold 13s ease-in-out infinite alternate;
+}
+.motion .skySilk i:nth-child(2) {
+  animation: skyFall 10s -4s ease-in-out infinite alternate;
+}
+@keyframes skyFold {
+  from {
+    transform: skewX(-8deg) scaleX(0.93);
+    opacity: 0.4;
+  }
+  55% {
+    opacity: 0.93;
+  }
+  to {
+    transform: skewX(6deg) translateX(5%) scaleX(1.12);
+    opacity: 0.62;
+  }
+}
+@keyframes skyFall {
+  from {
+    transform: scaleX(-1.12) skewX(8deg);
+  }
+  to {
+    transform: scaleX(-0.94) skewX(-5deg);
+    opacity: 0.7;
+  }
 }

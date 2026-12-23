@@ -1,64 +1,54 @@
-import { useEffect, useRef } from "react";
-export default function Pages({ motion }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const canvas = ref.current,
-      ctx = canvas.getContext("2d");
-    let frame;
-    function fly(ms) {
-      if (motion) frame = requestAnimationFrame(fly);
+import shelves from "../shelves.webp";
+import library from "../reviews.webp";
 
-      const { width: w, height: h } = canvas;
-      ctx.clearRect(0, 0, w, h);
-      for (let i = 0; i < 5; i++) {
-        const t = (ms / (8700 + (i % 5) * 1200) + i * 0.618) % 1,
-          a = ms * 0.003 + i * 17;
-        const x = 0.29 + 0.54 * t + 0.08 * Math.sin(t * 10 + i);
-        const y =
-          0.62 - 0.42 * Math.sin(t * 2.8) + 0.11 * Math.sin(i * 53 + t * 7);
-        ctx.save();
-        ctx.translate(x * w, y * h);
-        ctx.rotate(Math.sin(a * 0.4) * 0.85 - 0.48);
-        const scale = (0.5 + 0.5 * Math.sin(i * 33) ** 2) * (1.2 - 0.6 * t);
-        ctx.scale(scale, scale);
-        ctx.globalAlpha = Math.min(1, t * 9, (1 - t) * 6);
-        ctx.shadowColor = "#ff982d";
-        ctx.shadowBlur = 5;
-        const color = ctx.createLinearGradient(-30, 0, 30, 0);
-        color.addColorStop(0, "#f6bc6e");
-        color.addColorStop(0.5 + 0.32 * Math.sin(a), "#fffce0");
-        color.addColorStop(1, "#cd9459");
-        ctx.fillStyle = color;
-        const lift = 32 * Math.cos(a * 0.7);
-        const edge = (j, s) =>
-          Math.sin(a + j * 0.08) * 8 +
-          j * 0.15 +
-          s * lift * (1 + 0.16 * Math.sin(a + j * 0.07));
-        ctx.beginPath();
-        for (let j = -24; j <= 24; j += 3) ctx.lineTo(j, edge(j, -1));
-        for (let j = 24; j >= -24; j--) ctx.lineTo(j, edge(j, 1));
-        ctx.closePath();
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.strokeStyle = "#9c512467";
-        for (let s = -0.7; s < 0.8; s += 0.16) {
-          ctx.beginPath();
-          for (let j = -18; j <= 17; j += 3) ctx.lineTo(j, edge(j, s));
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-    }
-    fly(0);
-    return () => cancelAnimationFrame(frame);
-  }, [motion]);
+// The paths follow the outlines of the illustrated pages in the original artwork.
+const shapes = [
+  "M95 268L114 269 107 256 143 264 126 236 190 259Q148 215 214 194L267 176 248 215Q218 209 199 219Q197 249 239 307Q245 236 305 214L354 214 333 235 317 270 364 258 398 256 385 265 402 268 348 366 263 394Q249 404 231 388L151 357Z",
+  "M221 160Q268 161 300 204Q275 171 221 160Z",
+  "M283 137Q318 145 331 175L309 169Q304 150 283 137Z",
+  "M258 225Q269 207 313 203L286 209Z",
+  "M346 206Q371 176 395 184L377 190Z",
+  "M434 185Q454 151 481 158L465 173Z",
+  "M368 236Q392 221 418 202L405 223Z",
+  "M389 236Q425 243 440 233L423 249Z",
+  "M340 260L398 242 374 255Z",
+  "M397 343Q423 309 468 305L452 323Q425 319 397 343Z",
+];
+export default function Pages({ motion }) {
+  if (!motion) return null;
   return (
-    <canvas
-      ref={ref}
-      width="1500"
-      height="900"
-      aria-hidden="true"
-      className="paperFlight"
-    />
+    <svg className="floatingVolume" viewBox="0 0 836 470.5" aria-hidden="true">
+      <defs>
+        <image id="sourceBook" href={library} width="836" height="470.5" />
+        {shapes.map((d, i) => (
+          <clipPath key={i} id={"leaf" + i}>
+            <path d={d} />
+          </clipPath>
+        ))}
+        <clipPath id="emptyShelves">
+          {shapes.map((d) => (
+            <path key={d} d={d} />
+          ))}
+        </clipPath>
+      </defs>
+      <image
+        href={shelves}
+        width="836"
+        height="470.5"
+        clipPath="url(#emptyShelves)"
+      />
+      {shapes.map((d, i) => (
+        <g
+          key={i}
+          className={i ? "sheetLift" : "volumeLift"}
+          style={{
+            animationDuration: (i ? 4 + (i % 4) : 7) + "s",
+            animationDelay: -i * 1.35 + "s",
+          }}
+        >
+          <use href="#sourceBook" clipPath={"url(#leaf" + i + ")"} />
+        </g>
+      ))}
+    </svg>
   );
 }

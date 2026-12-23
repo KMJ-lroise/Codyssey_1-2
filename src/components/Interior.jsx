@@ -45,6 +45,12 @@ export default function Interior({ place, signed, works }) {
     >
       <canvas className="roomDetail" aria-hidden="true" ref={still} />
       {index === 0 && <Pages motion={motion} />}
+      {index === 1 && (
+        <div className="skySilk" aria-hidden="true">
+          <i />
+          <i />
+        </div>
+      )}
       <div className="embers" aria-hidden="true">
         {Array.from({ length: 43 }, (_, i) => (
           <i

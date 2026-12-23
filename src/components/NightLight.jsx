@@ -55,7 +55,23 @@ export function illuminate(canvas, image) {
   ]) {
     glow(x, y, size, "#ff932b88");
   }
-  glow(650, 286, 135, "#79cfff66");
+  glow(650, 286, 108, "#93cfff90");
+  glow(655, 287, 42, "#c3e8ffda");
+  glow(655, 287, 19, "#ffffff");
+  glow(488, 137, 57, "#ffdf9588");
+  ctx.save();
+  ctx.shadowColor = "#ffde95";
+  ctx.shadowBlur = 8;
+  ctx.fillStyle = "#fffce4";
+  ctx.beginPath();
+  ctx.arc(655, 287, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(488, 114);
+  ctx.bezierCurveTo(472, 138, 489, 157, 509, 149);
+  ctx.bezierCurveTo(480, 168, 454, 131, 488, 114);
+  ctx.fill();
+  ctx.restore();
   let seed = 347;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 1500; i++) {
