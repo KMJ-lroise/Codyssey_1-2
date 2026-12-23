@@ -393,6 +393,19 @@ function Invitation({ token }) {
                 </label>
               </section>
             )}
+            {phase === 1 && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  next(0);
+                  verify("");
+                  warn("");
+                }}
+              >
+                이메일 수정 또는 다시 요청
+              </button>
+            )}
             {error && <Notice error={error} />}
             <button
               className={phase === 3 ? "ticket" : "primary"}

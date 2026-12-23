@@ -1,3 +1,4 @@
+import AccountCheck from "../components/AccountCheck";
 import { Shared } from "./Access";
 import { useState, useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
@@ -13,6 +14,64 @@ function Login() {
     [code, otp] = useState(""),
     [email, set] = useState(""),
     [msg, say] = useState("");
+  const [busy, wait] = useState(false),
+    [seconds, cool] = useState(0);
+  useEffect(() => {
+    if (!seconds) return;
+    const timer = setTimeout(() => cool((n) => Math.max(0, n - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [seconds]);
+  async function submit(check) {
+    if (busy || (!check && seconds)) return;
+    wait(true);
+    say("");
+    try {
+      const address = email.trim();
+      const { error } = check
+        ? await db.auth.verifyOtp({
+            email: address,
+            token: code.trim(),
+            type: "email",
+          })
+        : await db.auth.signInWithOtp({
+            email: address,
+            options: {
+              shouldCreateUser: true,
+              emailRedirectTo: location.origin + "/",
+            },
+          });
+      if (error) {
+        if (error.status === 429) {
+          cool(60);
+          say("메일 요청이 많아요. 잠시 후 다시 시도해 주세요.");
+        } else if (check)
+          say(
+            "번호가 맞지 않거나 시간이 지났어요. 가장 최근 메일을 확인하세요.",
+          );
+        else if (error.code === "email_address_not_authorized")
+          say(
+            "메일 서비스에서 이 주소로 발송할 수 없어요. 관리자에게 메일 발송 설정을 요청해 주세요.",
+          );
+        else
+          say(
+            "메일을 보내지 못했어요. 회원은 가입한 주소를, 첫 방문자는 초대장을 확인하세요.",
+          );
+        return;
+      }
+      if (!check) {
+        send(true);
+        cool(60);
+        otp("");
+        say(
+          "최근 메일의 링크를 열거나 인증번호를 입력하세요. 메일이 보이지 않으면 스팸함도 확인해 주세요.",
+        );
+      }
+    } catch {
+      say("인터넷 연결을 확인한 뒤 다시 시도하세요.");
+    } finally {
+      wait(false);
+    }
+  }
   return (
     <>
       <h1>로그인</h1>
@@ -28,27 +87,9 @@ function Login() {
       )}
       {db ? (
         <form
-          onSubmit={async (e) => {
+          onSubmit={(e) => {
             e.preventDefault();
-            const { error } = sent
-              ? await db.auth.verifyOtp({
-                  email,
-                  token: code.trim(),
-                  type: "email",
-                })
-              : await db.auth.signInWithOtp({
-                  email,
-                  options: {
-                    shouldCreateUser: true,
-                    emailRedirectTo: location.origin + "/",
-                  },
-                });
-            if (!error) send(true);
-            say(
-              error
-                ? "메일을 보내거나 인증하지 못했습니다. 초대장과 이메일, 인증번호를 확인하세요."
-                : "메일의 인증 링크를 열거나 인증번호를 입력하세요.",
-            );
+            submit(sent);
           }}
         >
           <label>
@@ -57,7 +98,8 @@ function Login() {
               required
               type="email"
               value={email}
-              disabled={sent}
+              disabled={sent || busy}
+              autoComplete="email"
               onChange={(e) => set(e.target.value)}
             />
           </label>
@@ -67,12 +109,44 @@ function Login() {
               <input
                 required
                 value={code}
+                autoComplete="one-time-code"
+                inputMode="numeric"
                 onChange={(e) => otp(e.target.value)}
               />
             </label>
           )}
-          <button>{sent ? "로그인" : "로그인 메일 받기"}</button>
-          <p>{msg}</p>
+          <button disabled={busy || (!sent && seconds > 0)}>
+            {busy
+              ? "확인 중…"
+              : sent
+                ? "로그인"
+                : seconds
+                  ? seconds + "초 후 다시 요청"
+                  : "로그인 메일 받기"}
+          </button>
+          {sent && (
+            <>
+              <button
+                type="button"
+                disabled={busy || seconds > 0}
+                onClick={() => submit(false)}
+              >
+                {seconds ? seconds + "초 후 재발송" : "메일 다시 받기"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  send(false);
+                  otp("");
+                  say("");
+                }}
+              >
+                이메일 수정
+              </button>
+            </>
+          )}
+          <p role="status">{msg}</p>
         </form>
       ) : (
         <p>
@@ -152,7 +226,7 @@ export default function Archive() {
             )}
             {db && (
               <>
-                <Link to="/admin">초대 및 회원 관리</Link>
+                <AccountCheck key={user.id} uid={user.id} />
                 <Shared />
               </>
             )}
