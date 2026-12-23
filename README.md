@@ -38,7 +38,7 @@ Node.js 22.12 이상을 설치하고 압축을 푼 폴더에서 터미널을 엽
 insert into reframe_private.founder(email) values ('owner@example.com');
 ~~~
 
-3. guard.sql이 초대장과 첫 관리자 이메일을 검사합니다. 별도의 Before User Created 훅을 켜지 마세요. Authentication에서 Site URL을 배포 주소로 설정하고 같은 주소를 Redirect URLs에 등록하세요. 이메일 템플릿 Confirm signup과 Magic Link에 {{ .Token }}을 넣으면 인증번호로 로그인할 수 있습니다. 외부 수신자에게 보내려면 SMTP를 설정합니다. 첫 관리자는 등록한 이메일로 로그인해 인증을 마쳐야 해요. 초대장을 이메일 링크로 인증했다면 같은 브라우저의 초대장 창으로 돌아가세요.
+3. guard.sql이 초대장과 첫 관리자 이메일을 검사합니다. 별도의 Before User Created 훅을 켜지 마세요. Authentication에서 Site URL을 배포 주소로 설정하고 같은 주소를 Redirect URLs에 등록하세요. 이메일 템플릿 Confirm signup과 Magic Link에 {{ .Token }}을 넣으면 인증번호로 로그인할 수 있습니다. 외부 수신자에게 보내려면 SMTP를 설정합니다. 첫 관리자는 등록한 이메일로 로그인해 인증을 마쳐야 해요. 초대장에서도 같은 방식으로 링크 주소를 붙여 넣으세요.
 4. .env.example을 .env로 복사합니다. VITE_SUPABASE_URL에 프로젝트 URL, VITE_SUPABASE_ANON_KEY에 브라우저용 publishable 또는 anon 키를 입력하세요. 관리자용 service_role 키는 사용하지 마세요. .env는 Git에서 제외됩니다. 서버를 다시 켜고 로그인하세요.
 5. 관리자에서 열람용 또는 회원가입용 링크를 만듭니다. 지정 이메일 또는 먼저 인증과 입장을 완료한 이메일에 연결합니다. 회원은 승인 전에는 작성할 수 없어요. 공동 작업 권한에 더해 글쓴이가 작품에서 작업자를 지정해야 합니다. 버전 이름과 영상 공유는 노트별로 켜세요. 작업자는 원글을 바꿀 수 없습니다.
 6. 배포 서비스에 같은 환경변수를 별도로 등록하고 VITE_HASH=true로 설정해 빌드합니다. npm run build 결과인 dist를 배포합니다. 주소에 #이 들어가면 페이지를 새로고침해도 홈으로 튕기지 않아요. 일반 주소를 쓰려면 VITE_HASH를 지우고 모든 화면 경로를 index.html로 연결하세요.
@@ -59,7 +59,7 @@ React 19, JavaScript, React Router, Vite, CSS, Supabase Auth·Postgres·Storage,
 
 ## 로그인과 실제 저장소 점검
 
-1. [로그인 화면](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/login)에서 이메일을 입력하세요. 받은 메일의 링크를 열거나 가장 최근 인증번호를 입력하세요. 메일이 오지 않으면 스팸함을 확인하고 60초 후 다시 요청하세요.
+1. [로그인 화면](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/login)에서 이메일을 입력하세요. 최신 메일의 Confirm email address 또는 Log In을 우클릭해 링크 주소를 복사한 후 로그인 화면에 붙여 넣으세요. 숫자가 온 경우 인증번호를 입력해도 됩니다. 이 주소를 공유하지 마세요. 메일이 오지 않으면 스팸함을 확인하고 60초 후 다시 요청하세요.
 2. [마이페이지](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/profile)에서 계정 권한을 확인하세요. 관리자와 개인 기록 권한이 있는 회원에게 **내 저장소 점검**이 나타납니다.
 3. **저장소 점검 시작**을 누르고 결과가 나올 때까지 기다리세요. 새 비공개 기록과 작은 시험 파일을 만들어 검사하고 시험 자료만 지웁니다. 브라우저를 닫거나 연결이 끊기면 시험 자료가 남을 수 있습니다.
 4. npm test는 연습용 데이터베이스와 가짜 서버 응답을 써서 권한과 정리 동작을 확인합니다. 실제 계정의 점검 결과는 마이페이지에 표시됩니다.

@@ -1,3 +1,5 @@
+import EmailProof from "../components/EmailProof";
+import { confirmMail } from "../lib/store";
 import AccountCheck from "../components/AccountCheck";
 import { Shared } from "./Access";
 import { useState, useEffect } from "react";
@@ -28,11 +30,7 @@ function Login() {
     try {
       const address = email.trim();
       const { error } = check
-        ? await db.auth.verifyOtp({
-            email: address,
-            token: code.trim(),
-            type: "email",
-          })
+        ? await confirmMail(address, code)
         : await db.auth.signInWithOtp({
             email: address,
             options: {
@@ -44,9 +42,15 @@ function Login() {
         if (error.status === 429) {
           cool(60);
           say("메일 요청이 많아요. 잠시 후 다시 시도해 주세요.");
-        } else if (check)
+        } else if (error.code === "invalid_proof")
+          say("이 사이트의 인증 메일에서 링크 주소 전체를 복사해 주세요.");
+        else if (error.code === "different_email")
           say(
-            "번호가 맞지 않거나 시간이 지났어요. 가장 최근 메일을 확인하세요.",
+            "처음 입력한 이메일과 다른 계정입니다. 주소를 확인한 뒤 다시 요청하세요.",
+          );
+        else if (check)
+          say(
+            "링크나 번호가 유효하지 않아요. 이미 열었거나 만료됐다면 새 메일을 요청하세요.",
           );
         else if (error.code === "email_address_not_authorized")
           say(
@@ -63,7 +67,7 @@ function Login() {
         cool(60);
         otp("");
         say(
-          "최근 메일의 링크를 열거나 인증번호를 입력하세요. 메일이 보이지 않으면 스팸함도 확인해 주세요.",
+          "메일이 도착하면 아래 안내를 따라 주세요. 메일이 보이지 않으면 스팸함도 확인해 주세요.",
         );
       }
     } catch {
@@ -103,18 +107,7 @@ function Login() {
               onChange={(e) => set(e.target.value)}
             />
           </label>
-          {sent && (
-            <label>
-              인증번호
-              <input
-                required
-                value={code}
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                onChange={(e) => otp(e.target.value)}
-              />
-            </label>
-          )}
+          {sent && <EmailProof value={code} onChange={otp} />}
           <button disabled={busy || (!sent && seconds > 0)}>
             {busy
               ? "확인 중…"

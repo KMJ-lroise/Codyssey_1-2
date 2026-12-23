@@ -62,3 +62,28 @@ export const store = {
     return "";
   },
 };
+
+import { proof } from "./emailProof";
+export async function confirmMail(email, value) {
+  const params = proof(value, email, url);
+  if (!params) return { error: { code: "invalid_proof" } };
+  if (!params.token_hash) return db.auth.verifyOtp(params);
+  // Verify without following a supplied URL or persisting a different user's session.
+  const temp = createClient(url, key, {
+    auth: {
+      persistSession: false,
+      detectSessionInUrl: false,
+      autoRefreshToken: false,
+      storageKey: "reframe-verify",
+    },
+  });
+  const { data, error } = await temp.auth.verifyOtp(params);
+  if (error) return { error };
+  if (
+    !data.session ||
+    data.user?.email?.toLowerCase() !== email.trim().toLowerCase()
+  )
+    return { error: { code: "different_email" } };
+  const { access_token, refresh_token } = data.session;
+  return db.auth.setSession({ access_token, refresh_token });
+}

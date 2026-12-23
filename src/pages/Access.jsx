@@ -1,3 +1,5 @@
+import EmailProof from "../components/EmailProof";
+import { confirmMail } from "../lib/store";
 import { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { db } from "../lib/store";
@@ -288,10 +290,7 @@ function Invitation({ token }) {
             },
           }),
         );
-      if (phase === 1)
-        await checked(
-          db.auth.verifyOtp({ email, token: code.trim(), type: "email" }),
-        );
+      if (phase === 1) await checked(confirmMail(email, code));
       if (phase === 2 && !name.trim()) throw Error();
       if (phase === 3)
         await checked(
@@ -309,7 +308,9 @@ function Invitation({ token }) {
           ticket.current?.scrollIntoView({ behavior: "smooth" }),
         );
     } catch {
-      warn("인증할 수 없습니다. 초대 대상, 유효기간과 인증번호를 확인하세요.");
+      warn(
+        "인증할 수 없습니다. 초대 대상, 유효기간과 최신 메일의 링크 또는 인증번호를 확인하세요.",
+      );
     } finally {
       wait(false);
     }
@@ -337,8 +338,8 @@ function Invitation({ token }) {
             {phase === 0 && (
               <>
                 <p>
-                  초대장의 주인을 확인할 수 있도록 이메일을 입력해 주세요. 인증
-                  링크를 받으셨다면 링크를 연 뒤 이 창으로 돌아오세요. 이메일은
+                  초대장의 주인을 확인할 수 있도록 이메일을 입력해 주세요.
+                  메일의 인증 링크를 복사해 다음 화면에 붙여 넣으세요. 이메일은
                   인증과 접근 관리에 사용합니다.
                 </p>
                 <Field
@@ -350,14 +351,7 @@ function Invitation({ token }) {
                 />
               </>
             )}
-            {phase === 1 && (
-              <Field
-                label="이메일 인증번호"
-                value={code}
-                onChange={verify}
-                required
-              />
-            )}
+            {phase === 1 && <EmailProof value={code} onChange={verify} />}
             {phase === 2 && (
               <Field
                 label="어떤 이름으로 불러드릴까요?"
@@ -414,7 +408,7 @@ function Invitation({ token }) {
               {busy
                 ? "확인 중…"
                 : [
-                    "인증번호 받기",
+                    "인증 메일 받기",
                     "인증하기",
                     "이름 확인",
                     "✦　입장하기　┊ ADMIT ONE",
