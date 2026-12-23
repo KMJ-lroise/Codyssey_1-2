@@ -16,6 +16,16 @@ function Login() {
   return (
     <>
       <h1>로그인</h1>
+      <p>관리자와 초대받은 회원 전용입니다. 첫 방문은 초대장으로 시작하세요.</p>
+      {db && (
+        <p>
+          <a
+            href={"?demo=1" + location.hash.replace(/login|profile/, "reviews")}
+          >
+            계정 없이 이 기기에서 체험하기 →
+          </a>
+        </p>
+      )}
       {db ? (
         <form
           onSubmit={async (e) => {
@@ -29,15 +39,15 @@ function Login() {
               : await db.auth.signInWithOtp({
                   email,
                   options: {
-                    shouldCreateUser: false,
-                    emailRedirectTo: location.origin,
+                    shouldCreateUser: true,
+                    emailRedirectTo: location.origin + "/",
                   },
                 });
             if (!error) send(true);
             say(
               error
-                ? "등록된 계정과 이메일 주소를 확인하세요."
-                : "메일에 도착한 인증번호를 입력하세요.",
+                ? "메일을 보내거나 인증하지 못했습니다. 초대장과 이메일, 인증번호를 확인하세요."
+                : "메일의 인증 링크를 열거나 인증번호를 입력하세요.",
             );
           }}
         >
@@ -121,7 +131,12 @@ export default function Archive() {
           ))}
           <Link to="/calendar">캘린더</Link>
         </div>
-        {!db && <small>체험 모드 · 현재 브라우저에만 저장됩니다</small>}
+        {!db && (
+          <small>
+            체험 모드 · 현재 브라우저에만 저장됩니다　
+            <a href="/#/login">계정 로그인</a>
+          </small>
+        )}
         {user === undefined ? (
           <Notice text="접속 확인 중…" />
         ) : !user || (page === "login" && !db) ? (
@@ -135,7 +150,12 @@ export default function Archive() {
                 소스 코드 내려받기
               </a>
             )}
-            {db && <Shared />}
+            {db && (
+              <>
+                <Link to="/admin">초대 및 회원 관리</Link>
+                <Shared />
+              </>
+            )}
             {db && <Link to={"/portfolio/" + user.id}>공개 페이지</Link>}
             {db && <button onClick={() => db.auth.signOut()}>로그아웃</button>}
           </>

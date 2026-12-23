@@ -54,3 +54,13 @@ React 19, JavaScript, React Router, Vite, CSS, Supabase Auth·Postgres·Storage,
 - useRecords의 useEffect는 화면을 연 뒤와 분류, 사용자, 기록 번호, 재시도 횟수가 달라질 때 실행됩니다. 기다리는 중, 실패와 재시도, 빈 목록, 성공을 나눠 표시해요. 화면을 떠난 뒤 도착한 옛 응답은 무시합니다.
 - 검색어를 바꾸면 목록이, 포스터를 누르면 본문이, 댓글 상태를 바꾸면 그래프가 바뀝니다. Shelf의 useMemo는 목록과 조건이 같으면 앞서 계산한 결과를 다시 씁니다. Settings Context는 화면 전체에서 테마와 소리 설정을 공유합니다.
 - npm test는 PGlite로 권한 규칙을 검사합니다. 실제 서버의 메일 발송과 파일 전송은 별도 검증이 필요합니다.
+
+### 이 배포본의 추가 가입 보호
+
+이 프로젝트에서는 schema.sql, access.sql 다음에 guard.sql을 적용했습니다. 새로 설치한다면 이메일 확인을 켜고, guard.sql 적용 뒤 SQL Editor에서 아래 예시를 실제 소유자 이메일로 바꾸어 한 번 실행하세요. 이 방식에서는 위의 수동 회원 등록과 Before User Created 훅을 생략하세요. 두 방식을 동시에 쓰면 첫 관리자 가입이 차단될 수 있습니다.
+
+~~~sql
+insert into reframe_private.founder(email) values ('owner@example.com');
+~~~
+
+첫 관리자는 로그인 메뉴에서 등록한 이메일을 인증하면 됩니다. 이메일 링크를 쓸 때는 Supabase의 Site URL을 배포 주소로 설정하세요. 초대 메일의 링크를 열었다면 같은 브라우저의 초대장으로 돌아가세요. 인증번호 방식은 위의 이메일 템플릿 설정이 필요합니다. ?demo=1을 주소의 # 앞에 넣으면 서버 로그인 없이 체험할 수 있습니다.

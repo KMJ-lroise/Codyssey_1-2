@@ -254,6 +254,14 @@ function Invitation({ token }) {
     [phase, next] = useState(0),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
+  useEffect(() => {
+    if (phase !== 1) return;
+    const { data } = db.auth.onAuthStateChange((event, session) => {
+      if (session?.user.email?.toLowerCase() === email.trim().toLowerCase())
+        next(2);
+    });
+    return () => data.subscription.unsubscribe();
+  }, [phase, email]);
   const ticket = useRef(),
     [artist, choose] = useState("");
   async function advance(e) {
@@ -265,7 +273,10 @@ function Invitation({ token }) {
         await checked(
           db.auth.signInWithOtp({
             email,
-            options: { data: { invite: token } },
+            options: {
+              data: { invite: token },
+              emailRedirectTo: location.origin + "/",
+            },
           }),
         );
       if (phase === 1)
@@ -317,8 +328,9 @@ function Invitation({ token }) {
             {phase === 0 && (
               <>
                 <p>
-                  초대장을 확인하기 위해 이메일로 인증번호를 보내드립니다.
-                  이메일은 인증과 접근 관리에 사용합니다.
+                  초대장의 주인을 확인할 수 있도록 이메일을 입력해 주세요. 인증
+                  링크를 받으셨다면 링크를 연 뒤 이 창으로 돌아오세요. 이메일은
+                  인증과 접근 관리에 사용합니다.
                 </p>
                 <Field
                   label="이메일"

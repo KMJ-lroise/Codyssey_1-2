@@ -12,6 +12,13 @@ create table storage.objects(name text,bucket_id text);
 insert into auth.users values('${a}','a@test.com',now()),('${b}','b@test.com',now());`);
 await db.exec(readFileSync("supabase/schema.sql", "utf8"));
 await db.exec(readFileSync("supabase/access.sql", "utf8"));
+await db.exec("alter table auth.users add column raw_user_meta_data jsonb");
+await db.exec(readFileSync("supabase/guard.sql", "utf8"));
+await assert.rejects(
+  db.exec(
+    "insert into auth.users(id,email) values(gen_random_uuid(),'uninvited@example.org')",
+  ),
+);
 const rows = async (sql) => (await db.query(sql)).rows;
 await db.exec(`insert into members values('${a}','Owner','admin','{}');
 insert into invites(token,mode,issuer) values('${code}','member','${a}');

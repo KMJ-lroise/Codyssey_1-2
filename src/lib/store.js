@@ -1,7 +1,10 @@
 import { get, set, del, values } from "idb-keyval";
 import { createClient } from "@supabase/supabase-js";
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: key } = import.meta.env;
-export const db = url && key ? createClient(url, key) : null;
+export const db =
+  url && key && !new URLSearchParams(location.search).has("demo")
+    ? createClient(url, key)
+    : null;
 export const today = (d = new Date()) =>
   [
     d.getFullYear(),
