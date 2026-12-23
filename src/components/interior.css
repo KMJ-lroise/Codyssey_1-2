@@ -209,6 +209,7 @@
       rotateX(25deg) scale(3);
   }
 }
+.still,
 .living {
   filter: var(--filter, none);
 }
@@ -487,4 +488,27 @@
 }
 .motion main.archive.gallery {
   animation: none;
+}
+
+.roomDetail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.interior:before {
+  z-index: -1;
+}
+.reviews .roomDetail {
+  object-position: 32% center;
+}
+.projects .roomDetail {
+  object-position: 76% center;
+}
+.interior.reviews {
+  --x: 30%;
+  --y: 64%;
 }

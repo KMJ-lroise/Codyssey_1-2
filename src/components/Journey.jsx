@@ -1,6 +1,6 @@
-import { useEffect, useRef } from "react";
+import { memo, useEffect, useRef } from "react";
 import { stops } from "../lib/map";
-export function Atmosphere() {
+export const Atmosphere = memo(function Atmosphere() {
   return (
     <>
       <svg className="atmos" viewBox="0 0 1536 1024" aria-hidden="true">
@@ -36,13 +36,10 @@ export function Atmosphere() {
             />
           ))}
         </g>
-        <g className="drift">
-          <ellipse cx="250" cy="790" rx="45" ry="16" fill="url(#mist)" />
-        </g>
       </svg>
     </>
   );
-}
+});
 export default function Journey({ index, finish }) {
   const ref = useRef();
   useEffect(() => {

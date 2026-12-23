@@ -1,3 +1,4 @@
+import { Account } from "../hooks/useAccount";
 import { useContext } from "react";
 import { Settings } from "../hooks/useSettings";
 import { Link } from "react-router-dom";
@@ -28,7 +29,8 @@ function Icon({ name }) {
   );
 }
 export default function Controls() {
-  const s = useContext(Settings);
+  const s = useContext(Settings),
+    { user, admin } = useContext(Account);
   return (
     <header>
       <Link to="/" className="logo">
@@ -76,7 +78,12 @@ export default function Controls() {
             {[
               ["/", "하늘섬"],
               ...stops.map((x) => [x.path, x.name]),
-              ...Object.entries(extras),
+              ...Object.entries(extras).filter(([path]) => {
+                if (path === "/profile") return !!user;
+                if (path === "/admin") return admin;
+                if (path === "/login" || path === "/signup") return !user;
+                return true;
+              }),
             ].map(([path, name]) => (
               <Link
                 key={path}

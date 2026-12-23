@@ -43,7 +43,6 @@ export function illuminate(canvas, image) {
     ctx.fillRect(x - size, y - size, size * 2, size * 2);
   }
   for (const [x, y, size] of [
-    [318, 875, 66],
     [297, 612, 60],
     [415, 622, 84],
     [1188, 646, 90],

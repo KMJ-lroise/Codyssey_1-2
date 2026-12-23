@@ -1,3 +1,6 @@
+import { preloadRoom } from "../lib/rooms";
+import { detail } from "../lib/detail";
+import { useEffect } from "react";
 import { useState } from "react";
 import { Cover } from "./Fields";
 import Pages from "./Pages";
@@ -13,6 +16,22 @@ export default function Interior({ place, signed, works }) {
     index = stops.indexOf(place);
   const [slide, select] = useState(0),
     work = index === 1 && works[slide % works.length];
+  const still = useRef(null);
+  useEffect(() => {
+    let alive = true,
+      stop;
+    const img = preloadRoom(index);
+    img
+      .decode()
+      .then(() => {
+        if (alive) stop = detail(img, still.current);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+      stop?.();
+    };
+  }, [index]);
   function open() {
     const panel = stage.current.nextElementSibling;
     panel.focus({ preventScroll: true });
@@ -24,6 +43,7 @@ export default function Interior({ place, signed, works }) {
       className={"interior " + place.path.slice(1)}
       aria-label={place.place}
     >
+      <canvas className="roomDetail" aria-hidden="true" ref={still} />
       {index === 0 && <Pages motion={motion} />}
       <div className="embers" aria-hidden="true">
         {Array.from({ length: 43 }, (_, i) => (

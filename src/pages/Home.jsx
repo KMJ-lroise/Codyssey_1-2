@@ -1,3 +1,4 @@
+import { preloadRoom } from "../lib/rooms";
 import Falls from "../components/Falls";
 
 import Journey, { Atmosphere } from "../components/Journey";
@@ -15,6 +16,8 @@ function Target({ stop, box, station }) {
     <Link
       to={stop.path}
       className="target"
+      onPointerEnter={() => preloadRoom(stops.indexOf(stop))}
+      onFocus={() => preloadRoom(stops.indexOf(stop))}
       aria-label={name}
       style={{ left: x + "%", top: y + "%", width: w + "%", height: h + "%" }}
       onPointerMove={(e) => {
@@ -43,6 +46,7 @@ export default function Home({ motion }) {
     if (!motion || !a || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const index = stops.findIndex((s) => a.href.endsWith(s.path));
     if (index < 0 || sessionStorage["seen" + index]) return;
+    preloadRoom(index);
     e.preventDefault();
     sessionStorage["seen" + index] = "yes";
     setStop(index);

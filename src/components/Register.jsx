@@ -78,6 +78,14 @@ export default function Register({ email, invitation = null, done }) {
         />
       </label>
       <label>
+        이름
+        <input name="name" required maxLength={60} />
+      </label>
+      <label>
+        닉네임 · 게시물에 표시됩니다
+        <input name="nickname" required maxLength={24} />
+      </label>
+      <label>
         비밀번호 (12자 이상)
         <input
           name="password"
@@ -86,14 +94,6 @@ export default function Register({ email, invitation = null, done }) {
           required
           minLength={12}
         />
-      </label>
-      <label>
-        이름
-        <input name="name" required maxLength={60} />
-      </label>
-      <label>
-        닉네임 · 게시물에 표시됩니다
-        <input name="nickname" required maxLength={24} />
       </label>
       {invitation && (
         <>

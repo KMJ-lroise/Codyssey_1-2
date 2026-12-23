@@ -1,3 +1,6 @@
+import { Account } from "../hooks/useAccount";
+import { useContext } from "react";
+import { Navigate } from "react-router-dom";
 import Register from "../components/Register";
 import Interior from "../components/Interior";
 import { clearDrafts } from "../lib/drafts";
@@ -114,7 +117,7 @@ function Login({ joining, join }) {
         <>
           <p>
             신규 회원은 발급받은 가입 링크를 열거나 여기에 붙여 넣어 주세요.
-            기존 회원과 관리자는 아래 이메일 인증으로 진행하세요.
+            이미 가입했다면 로그인 화면에서 아이디와 비밀번호를 입력하세요.
           </p>
           <form
             onSubmit={(e) => {
@@ -247,17 +250,25 @@ function Records({ uid, path, showcase }) {
   );
 }
 export default function Archive() {
-  const { pathname: path } = useLocation();
+  const { pathname: path, state: locationState } = useLocation();
   const [joining, join] = useState(path === "/signup"),
     [complete, finish] = useState(false);
-  const [user, identify] = useState(db ? undefined : { id: "local" });
+  const { user: sessionUser } = useContext(Account);
+  const user = db ? sessionUser : { id: "local" };
+  const [registration, status] = useState(null);
   useEffect(() => {
-    if (!db) return;
-    const { data } = db.auth.onAuthStateChange((_, session) =>
-      identify(session?.user || null),
-    );
-    return () => data.subscription.unsubscribe();
-  }, []);
+    if (!db || !user || !joining) return;
+    let live = true;
+    db.rpc("registration_status", {
+      login_id: user.email,
+      invitation: null,
+    }).then(({ data }) => {
+      if (live) status(data || "error");
+    });
+    return () => {
+      live = false;
+    };
+  }, [user?.id, joining]);
   const [works, showcase] = useState([]);
   const page = path.split("/")[1];
   const place = stops.find((s) => s.path === path);
@@ -285,24 +296,27 @@ export default function Archive() {
           <Notice text="접속 확인 중…" />
         ) : !user || (page === "login" && !db) ? (
           <Login joining={joining} join={join} />
-        ) : joining ? (
+        ) : db && joining && !registration ? (
+          <Notice text="가입 상태를 확인하고 있어요." />
+        ) : db && joining && registration === "ok" ? (
+          <Register
+            email={user.email}
+            done={() => {
+              finish(true);
+              join(false);
+            }}
+          />
+        ) : db && joining && registration !== "registered" ? (
           <>
-            <Register
-              email={user.email}
-              done={() => {
-                finish(true);
-                join(false);
-              }}
-            />
-            <button onClick={() => join(false)}>내 계정으로</button>
+            <p>회원가입 초대 링크를 열어 인증해 주세요.</p>
+            <button onClick={() => db.auth.signOut()}>로그아웃</button>
           </>
+        ) : db && ["signup", "login"].includes(page) ? (
+          <Navigate replace to="/profile" state={{ complete }} />
         ) : ["login", "profile"].includes(page) ? (
           <>
-            <h1>내 계정</h1>
-            {complete && <p>가입이 완료됐어요.</p>}
-            {db && (
-              <button onClick={() => join(true)}>아이디와 닉네임 등록</button>
-            )}
+            <h1>마이페이지</h1>
+            {(complete || locationState?.complete) && <p>가입이 완료됐어요.</p>}
             <p>{user.email || "체험 사용자"}</p>
             {!db && (
               <a href="https://github.com/KMJ-lroise/Codyssey_1-2/archive/refs/heads/main.zip">

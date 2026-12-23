@@ -398,7 +398,6 @@ article a {
 }
 .glint {
   animation: shimmer 3s ease infinite;
-  filter: drop-shadow(0 0 4px gold);
 }
 @keyframes shimmer {
   0%,
@@ -418,15 +417,6 @@ article a {
   }
   to {
     transform: translateX(150px);
-  }
-}
-.drift {
-  animation: drift 2.5s infinite;
-}
-@keyframes drift {
-  to {
-    transform: translate(-114px, -52px);
-    opacity: 0;
   }
 }
 .journey {

@@ -38,7 +38,7 @@ export default function PasswordOption({ setup = false, join }) {
         form.reset();
         say(
           setup
-            ? "저장했어요. 다음에는 로그인하기할 수 있어요."
+            ? "비밀번호를 변경했어요. 다음 로그인부터 새 비밀번호를 사용하세요."
             : "로그인했습니다.",
         );
       }
@@ -50,7 +50,7 @@ export default function PasswordOption({ setup = false, join }) {
   }
   return (
     <section className="credentials">
-      <h2>{setup ? "비밀번호 설정 · 변경" : "비밀번호로 로그인"}</h2>
+      <h2>{setup ? "비밀번호 변경" : "비밀번호로 로그인"}</h2>
       <p>
         {setup
           ? "12자 이상으로 정하세요. 다른 사이트에서 쓰지 않는 비밀번호를 권장해요."
@@ -85,7 +85,7 @@ export default function PasswordOption({ setup = false, join }) {
           </label>
         )}
         <button disabled={busy}>
-          {busy ? "확인 중…" : setup ? "비밀번호 저장" : "로그인하기"}
+          {busy ? "확인 중…" : setup ? "비밀번호 변경하기" : "로그인하기"}
         </button>
         {!setup && (
           <button type="button" onClick={join}>

@@ -1,3 +1,4 @@
+import useAccount, { Account } from "./hooks/useAccount";
 import Access from "./pages/Access";
 import Archive from "./pages/Archive";
 import "./archive.css";
@@ -16,7 +17,8 @@ import useSettings, { Settings } from "./hooks/useSettings";
 import { pages } from "./lib/map";
 import "./style.css";
 function App() {
-  const s = useSettings(),
+  const account = useAccount(),
+    s = useSettings(),
     { pathname } = useLocation();
   return (
     <div
@@ -31,36 +33,38 @@ function App() {
       }}
     >
       <Settings.Provider value={s}>
-        <Controls />
-        <Routes key={pathname}>
-          <Route path="/" element={<Home motion={s.motion} />} />
-          {Object.entries(pages).map(([path, name]) => (
-            <Route
-              key={path}
-              path={path}
-              element={
-                ["admin", "invite", "share"].includes(path.split("/")[1]) ||
-                path.includes(":username") ||
-                path === "/signup/:token" ? (
-                  <Access />
-                ) : [
-                    "reviews",
-                    "projects",
-                    "calendar",
-                    "profile",
-                    "login",
-                    "signup",
-                    "portfolio",
-                  ].includes(path.split("/")[1]) ? (
-                  <Archive />
-                ) : (
-                  <Destination name={name} />
-                )
-              }
-            />
-          ))}
-          <Route path="*" element={<Destination />} />
-        </Routes>
+        <Account.Provider value={account}>
+          <Controls />
+          <Routes key={pathname}>
+            <Route path="/" element={<Home motion={s.motion} />} />
+            {Object.entries(pages).map(([path, name]) => (
+              <Route
+                key={path}
+                path={path}
+                element={
+                  ["admin", "invite", "share"].includes(path.split("/")[1]) ||
+                  path.includes(":username") ||
+                  path === "/signup/:token" ? (
+                    <Access />
+                  ) : [
+                      "reviews",
+                      "projects",
+                      "calendar",
+                      "profile",
+                      "login",
+                      "signup",
+                      "portfolio",
+                    ].includes(path.split("/")[1]) ? (
+                    <Archive />
+                  ) : (
+                    <Destination name={name} />
+                  )
+                }
+              />
+            ))}
+            <Route path="*" element={<Destination />} />
+          </Routes>
+        </Account.Provider>
       </Settings.Provider>
     </div>
   );
