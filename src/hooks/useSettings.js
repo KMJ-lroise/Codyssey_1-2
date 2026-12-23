@@ -18,7 +18,11 @@ function chime() {
   }
 }
 export default function useSettings() {
-  const [mode, setMode] = useState(localStorage.sky || "자동");
+  const [mode, setMode] = useState(() =>
+    new URLSearchParams(location.search).get("sky") === "night"
+      ? "밤"
+      : localStorage.sky || "자동",
+  );
   const [clock, setClock] = useState(() => period(new Date()));
   const [motion, setMotion] = useState(sessionStorage.motion !== "off");
   const [sound, setSound] = useState(sessionStorage.sound !== "off");

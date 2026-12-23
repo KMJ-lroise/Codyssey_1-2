@@ -74,9 +74,19 @@ a:hover {
   --filter: sepia(0.28) saturate(1.32);
   --light: linear-gradient(#a34375aa, #ff8733cf, #96375b88);
 }
-[data-sky="밤"] {
-  --filter: brightness(0.69) contrast(1.22);
-  --light: linear-gradient(#081252, #172680bc);
+.night-light {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+}
+.motion .night-light {
+  transition: opacity 0.65s;
+}
+[data-sky="밤"] .night-light {
+  opacity: 1;
 }
 .world img {
   filter: var(--filter, none);
