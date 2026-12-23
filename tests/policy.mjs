@@ -45,10 +45,23 @@ assert.equal((await rows("select * from feedback")).length, 1);
 console.log(
   "PASS owner, pending, one-time invitation, collaborator, field privacy, feedback, deletion protection",
 );
-await db.exec(`update records set body=body||jsonb_build_object('access','전체 공개','fields','{"cover":"공개"}'::jsonb,'cover','${a}/poster','finalFile','${a}/film'); reset role; set role anon; set app.uid='';`)
-assert.equal((await rows(`select shared_asset('${a}/poster') as ok`))[0].ok,true)
-assert.equal((await rows(`select shared_asset('${a}/film') as ok`))[0].ok,false)
-await db.exec(`reset role; update records set body=body||'{"ends":"2000-01-01"}';set role anon;`)
-assert.equal((await rows(`select shared_asset('${a}/poster') as ok`))[0].ok,false)
-console.log("PASS public cover, private final file, expired link")
+await db.exec(
+  `update records set body=body||jsonb_build_object('access','전체 공개','fields','{"cover":"공개"}'::jsonb,'cover','${a}/poster','finalFile','${a}/film'); reset role; set role anon; set app.uid='';`,
+);
+assert.equal(
+  (await rows(`select shared_asset('${a}/poster') as ok`))[0].ok,
+  true,
+);
+assert.equal(
+  (await rows(`select shared_asset('${a}/film') as ok`))[0].ok,
+  false,
+);
+await db.exec(
+  `reset role; update records set body=body||'{"ends":"2000-01-01"}';set role anon;`,
+);
+assert.equal(
+  (await rows(`select shared_asset('${a}/poster') as ok`))[0].ok,
+  false,
+);
+console.log("PASS public cover, private final file, expired link");
 await db.close();
