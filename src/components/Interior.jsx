@@ -1,13 +1,18 @@
+import { useState } from "react";
+import { Cover } from "./Fields";
+import Pages from "./Pages";
 import { useContext, useRef } from "react";
 import { Link } from "react-router-dom";
 import { Settings } from "../hooks/useSettings";
 import { stops } from "../lib/map";
 import "./interior.css";
 
-export default function Interior({ place, signed }) {
+export default function Interior({ place, signed, works }) {
   const { motion } = useContext(Settings);
   const stage = useRef(null),
     index = stops.indexOf(place);
+  const [slide, select] = useState(0),
+    work = index === 1 && works[slide % works.length];
   function open() {
     const panel = stage.current.nextElementSibling;
     panel.focus({ preventScroll: true });
@@ -19,6 +24,7 @@ export default function Interior({ place, signed }) {
       className={"interior " + place.path.slice(1)}
       aria-label={place.place}
     >
+      {index === 0 && <Pages motion={motion} />}
       <div className="embers" aria-hidden="true">
         {Array.from({ length: 43 }, (_, i) => (
           <i
@@ -37,7 +43,31 @@ export default function Interior({ place, signed }) {
         onClick={open}
         aria-label={place.name + " 열기"}
       />
-      <div className="roomTitle">
+      {work && (
+        <>
+          <div className="exhibit">
+            {work.cover ? <Cover item={work} /> : <strong>{work.title}</strong>}
+          </div>
+          <div className="slideControls">
+            <button
+              aria-label="이전 작품"
+              onClick={() => select((slide + works.length - 1) % works.length)}
+            >
+              ←
+            </button>
+            <button onClick={open}>
+              {work.title} · {(slide % works.length) + 1} / {works.length}　⊞
+            </button>
+            <button
+              aria-label="다음 작품"
+              onClick={() => select((slide + 1) % works.length)}
+            >
+              →
+            </button>
+          </div>
+        </>
+      )}
+      <div hidden={!!work} className="roomTitle">
         <span>
           {
             [

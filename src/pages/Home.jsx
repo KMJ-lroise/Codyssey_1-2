@@ -1,4 +1,5 @@
-import NightLight from "../components/NightLight";
+import Falls from "../components/Falls";
+
 import Journey, { Atmosphere } from "../components/Journey";
 import { useNavigate } from "react-router-dom";
 import { useCallback } from "react";
@@ -92,7 +93,7 @@ export default function Home({ motion }) {
     >
       <div className="viewport">
         <div
-          className="world"
+          className={"world visiting" + trip}
           style={{
             transform: "scale(" + zoom + ")",
             transformOrigin: stops[stop].focus + "% 39%",
@@ -104,7 +105,8 @@ export default function Home({ motion }) {
             src={islands}
             alt="도서관, 천문대와 심해 영화관을 잇는 하늘섬 철도"
           />
-          <NightLight src={islands} />
+
+          <Falls trip={trip} />
           {motion && <Atmosphere />}
           {stops.map((s, i) =>
             s.boxes.map((b, j) => (

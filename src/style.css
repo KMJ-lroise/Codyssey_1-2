@@ -435,19 +435,8 @@ article a {
   place-items: center;
   perspective: 800px;
   pointer-events: auto;
-  animation: veil 2.1s both;
+
   overflow: hidden;
-}
-@keyframes veil {
-  0% {
-    background: transparent;
-  }
-  60% {
-    background: #11173380;
-  }
-  100% {
-    background: #10182d;
-  }
 }
 .journey button {
   position: absolute;
@@ -457,13 +446,11 @@ article a {
   border-radius: 30px;
   padding: 12px 19px;
 }
-.leaves,
-.orrery {
+.leaves {
   width: 33%;
   aspect-ratio: 1.6;
   position: relative;
   transform-style: preserve-3d;
-  animation: approach 2.1s both;
 }
 .leaves i {
   position: absolute;
@@ -479,87 +466,5 @@ article a {
 @keyframes flip {
   to {
     transform: rotateY(-180deg);
-  }
-}
-@keyframes approach {
-  0% {
-    transform: translate(-90%, -12%) scale(0.03) rotateZ(-30deg);
-  }
-  55% {
-    transform: scale(1) rotateX(22deg);
-  }
-  100% {
-    transform: scale(5);
-    opacity: 0;
-  }
-}
-.orrery {
-  aspect-ratio: 1;
-  background: radial-gradient(#fff, #ffd666 10%, transparent 47%);
-  animation: orbit 2s both;
-}
-.orrery i {
-  position: absolute;
-  inset: 0;
-  border-radius: 100%;
-  border: 4px solid #ffd98a;
-  box-shadow: 0 0 16px gold;
-}
-@keyframes orbit {
-  from {
-    transform: scale(0.2);
-  }
-  to {
-    transform: rotateZ(240deg) scale(6);
-    opacity: 0;
-  }
-}
-.reel {
-  position: absolute;
-  right: 7%;
-  top: 36%;
-  width: 10%;
-  aspect-ratio: 1;
-  border: 4px solid gold;
-  border-radius: 50%;
-  background: repeating-conic-gradient(#211829 0deg 42deg, #ebba67 42deg 60deg);
-  animation: spin 1s linear infinite;
-}
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.lightbeam {
-  position: absolute;
-  inset: 0;
-  clip-path: polygon(89% 51%, 0 0, 0 100%);
-  background: linear-gradient(90deg, #0bcfff20, #fff);
-  animation: beam 2.1s both;
-}
-@keyframes beam {
-  0% {
-    opacity: 0;
-  }
-  60% {
-    opacity: 1;
-  }
-  100% {
-    transform: scale(3);
-    background: #095375;
-  }
-}
-.bubble {
-  position: absolute;
-  bottom: -20px;
-  border-radius: 100%;
-  width: 2%;
-  aspect-ratio: 1;
-  border: 1px solid #fff;
-  animation: rise 1.25s forwards;
-}
-@keyframes rise {
-  to {
-    bottom: 110%;
   }
 }

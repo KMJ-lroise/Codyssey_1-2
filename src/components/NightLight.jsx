@@ -1,10 +1,7 @@
-import { useContext, useEffect, useRef } from "react";
-import { Settings } from "../hooks/useSettings";
-
 const clamp = (n) => Math.min(1, Math.max(0, n));
 const mix = (a, b, t) => a + (b - a) * t;
 // Keep the original illustration intact. Separate amber light sources from the sky.
-function illuminate(canvas, image) {
+export function illuminate(canvas, image) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const { width: w, height: h } = canvas;
@@ -74,30 +71,4 @@ function illuminate(canvas, image) {
     ctx.fill();
     if (size > 0.87) glow(x, y, 6, "#81baff91");
   }
-}
-export default function NightLight({ src }) {
-  const ref = useRef(null);
-  const { sky } = useContext(Settings);
-  useEffect(() => {
-    const canvas = ref.current;
-    if (sky !== "밤" || canvas.dataset.ready) return;
-    const image = new Image();
-    image.onload = () => {
-      illuminate(canvas, image);
-      canvas.dataset.ready = "true";
-    };
-    image.src = src;
-    return () => {
-      image.onload = null;
-    };
-  }, [sky, src]);
-  return (
-    <canvas
-      ref={ref}
-      className="night-light"
-      width="1536"
-      height="1024"
-      aria-hidden="true"
-    />
-  );
 }

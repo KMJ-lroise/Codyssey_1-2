@@ -1,3 +1,4 @@
+import Register from "../components/Register";
 import Interior from "../components/Interior";
 import { clearDrafts } from "../lib/drafts";
 import PasswordOption from "../components/PasswordOption";
@@ -15,7 +16,9 @@ import Calendar from "./Calendar";
 import Editor from "./Editor";
 import Shelf from "./Shelf";
 import { stops } from "../lib/map";
-function Login() {
+function Login({ joining, join }) {
+  const [ticket, link] = useState(""),
+    [recover, reset] = useState(false);
   const [sent, send] = useState(false),
     [code, otp] = useState(""),
     [email, set] = useState(""),
@@ -83,29 +86,59 @@ function Login() {
       wait(false);
     }
   }
+  if (db && !joining && !recover)
+    return (
+      <>
+        <h1>로그인</h1>
+        <PasswordOption join={() => join(true)} />
+        <button onClick={() => reset(true)}>
+          이메일 인증으로 로그인 · 비밀번호 찾기
+        </button>
+        <p>
+          <a href="?demo=1#/reviews">계정 없이 체험하기 →</a>
+        </p>
+      </>
+    );
   return (
     <>
-      <h1>로그인</h1>
-      {db && (
+      <button
+        onClick={() => {
+          join(false);
+          reset(false);
+        }}
+      >
+        ← 로그인으로
+      </button>
+      <h1>이메일로 인증하기</h1>
+      {joining && (
         <>
-          <PasswordOption />
-          <h2>이메일로 인증하기</h2>
           <p>
-            링크는 한 번만 사용할 수 있어요. 인증 후 내 계정에서 비밀번호를
-            설정하세요.
+            신규 회원은 발급받은 가입 링크를 열거나 여기에 붙여 넣어 주세요.
+            기존 회원과 관리자는 아래 이메일 인증으로 진행하세요.
           </p>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const found = ticket
+                .trim()
+                .match(/(?:signup|invite)\/([a-f0-9-]{36})$/i);
+              if (found) location.hash = "/signup/" + found[1];
+              else say("가입 링크를 확인하세요.");
+            }}
+          >
+            <label>
+              회원가입 링크
+              <input
+                value={ticket}
+                onChange={(e) => link(e.target.value)}
+                required
+              />
+            </label>
+            <button>가입 링크 열기</button>
+          </form>
         </>
       )}
-      <p>관리자와 초대받은 회원 전용입니다. 첫 방문은 초대장으로 시작하세요.</p>
-      {db && (
-        <p>
-          <a
-            href={"?demo=1" + location.hash.replace(/login|profile/, "reviews")}
-          >
-            계정 없이 이 기기에서 체험하기 →
-          </a>
-        </p>
-      )}
+      <p>링크는 한 번만 사용할 수 있어요.</p>
       {db ? (
         <form
           onSubmit={(e) => {
@@ -184,7 +217,7 @@ function Login() {
     </>
   );
 }
-function Records({ uid, path }) {
+function Records({ uid, path, showcase }) {
   const { id } = useParams(),
     kind = path.split("/")[1],
     portfolio = kind === "portfolio";
@@ -194,6 +227,9 @@ function Records({ uid, path }) {
     uid,
     edit ? id : null,
   );
+  useEffect(() => {
+    if (portfolio && rows) showcase(rows.filter((r) => r.featured));
+  }, [rows, portfolio, showcase]);
   if (loading) return <Notice text="기록을 불러오는 중…" />;
   if (error) return <Notice error={error} retry={reload} />;
   if (kind === "calendar") return <Calendar rows={rows} />;
@@ -212,6 +248,8 @@ function Records({ uid, path }) {
 }
 export default function Archive() {
   const { pathname: path } = useLocation();
+  const [joining, join] = useState(path === "/signup"),
+    [complete, finish] = useState(false);
   const [user, identify] = useState(db ? undefined : { id: "local" });
   useEffect(() => {
     if (!db) return;
@@ -220,11 +258,14 @@ export default function Archive() {
     );
     return () => data.subscription.unsubscribe();
   }, []);
+  const [works, showcase] = useState([]);
   const page = path.split("/")[1];
   const place = stops.find((s) => s.path === path);
   return (
     <main className={place ? "archive gallery" : "archive"}>
-      {place && <Interior place={place} signed={!!user} />}
+      {place && (
+        <Interior place={place} signed={!!user} works={user ? works : []} />
+      )}
       <div className="paper" tabIndex={-1}>
         <div className="bar links">
           {stops.map((s) => (
@@ -243,10 +284,25 @@ export default function Archive() {
         {user === undefined ? (
           <Notice text="접속 확인 중…" />
         ) : !user || (page === "login" && !db) ? (
-          <Login />
+          <Login joining={joining} join={join} />
+        ) : joining ? (
+          <>
+            <Register
+              email={user.email}
+              done={() => {
+                finish(true);
+                join(false);
+              }}
+            />
+            <button onClick={() => join(false)}>내 계정으로</button>
+          </>
         ) : ["login", "profile"].includes(page) ? (
           <>
             <h1>내 계정</h1>
+            {complete && <p>가입이 완료됐어요.</p>}
+            {db && (
+              <button onClick={() => join(true)}>아이디와 닉네임 등록</button>
+            )}
             <p>{user.email || "체험 사용자"}</p>
             {!db && (
               <a href="https://github.com/KMJ-lroise/Codyssey_1-2/archive/refs/heads/main.zip">
@@ -272,7 +328,12 @@ export default function Archive() {
             )}
           </>
         ) : (
-          <Records key={user.id} uid={user.id} path={path} />
+          <Records
+            showcase={showcase}
+            key={user.id}
+            uid={user.id}
+            path={path}
+          />
         )}
       </div>
     </main>

@@ -38,6 +38,7 @@ export function Tile({ item, onClick, to, remember = false }) {
         <Cover item={item} />
       </span>
       <strong>{item.title}</strong>
+      {item.byline && <small>글 · {item.byline}</small>}
       <small>
         {[item.date, item.show || item.category].filter(Boolean).join(" · ")}
       </small>

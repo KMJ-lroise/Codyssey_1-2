@@ -49,6 +49,7 @@ function App() {
                     "calendar",
                     "profile",
                     "login",
+                    "signup",
                     "portfolio",
                   ].includes(path.split("/")[1]) ? (
                   <Archive />

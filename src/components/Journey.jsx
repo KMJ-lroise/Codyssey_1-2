@@ -1,10 +1,8 @@
-import Falls from "./Falls";
 import { useEffect, useRef } from "react";
 import { stops } from "../lib/map";
 export function Atmosphere() {
   return (
     <>
-      <Falls />
       <svg className="atmos" viewBox="0 0 1536 1024" aria-hidden="true">
         <defs>
           <radialGradient id="mist">
@@ -12,15 +10,18 @@ export function Atmosphere() {
             <stop offset="1" stopColor="#eef5ff" stopOpacity="0" />
           </radialGradient>
         </defs>
-        {Array.from({ length: 30 }, (_, i) => (
+        {Array.from({ length: 132 }, (_, i) => (
           <circle
             key={i}
             cx={(i * 307.2 + i * 23) % 1536}
             cy={60 + ((i * 331) % 900)}
-            r={1 + (i % 3) * 0.45}
+            r={0.55 + (i % 6) * 0.26}
             fill="#fff5cb"
             className="glint"
-            style={{ animationDelay: -i * 0.33 + "s" }}
+            style={{
+              animationDelay: -i * 0.33 + "s",
+              animationDuration: 2.4 + (i % 5) + "s",
+            }}
           />
         ))}
         <g className="vapour">
@@ -45,7 +46,7 @@ export function Atmosphere() {
 export default function Journey({ index, finish }) {
   const ref = useRef();
   useEffect(() => {
-    const timer = setTimeout(finish, 2100);
+    const timer = setTimeout(finish, 3000);
     ref.current?.focus();
     return () => clearTimeout(timer);
   }, [finish]);
@@ -64,7 +65,6 @@ export default function Journey({ index, finish }) {
       />
       {index === 0 && (
         <>
-          <div className="filmStrip" />
           {Array.from({ length: 8 }, (_, i) => (
             <i
               key={i}
@@ -77,38 +77,13 @@ export default function Journey({ index, finish }) {
           ))}
         </>
       )}
-      {index === 1 && <div className="aurora" />}
       {index === 0 ? (
         <div className="leaves">
           {Array.from({ length: 12 }, (_, i) => (
             <i key={i} style={{ animationDelay: 80 * i + "ms" }} />
           ))}
         </div>
-      ) : index === 1 ? (
-        <div className="orrery">
-          {[0, 1, 2, 3].map((i) => (
-            <i
-              key={i}
-              style={{ transform: "rotate(" + i * 45 + "deg) rotateX(68deg)" }}
-            />
-          ))}
-        </div>
-      ) : (
-        <>
-          <div className="reel" />
-          <div className="lightbeam" />
-          {Array.from({ length: 27 }, (_, i) => (
-            <i
-              className="bubble"
-              key={i}
-              style={{
-                left: ((i * 37) % 100) + "%",
-                animationDelay: i * 0.035 + "s",
-              }}
-            />
-          ))}
-        </>
-      )}
+      ) : null}
       <button ref={ref} onClick={finish}>
         건너뛰기
       </button>

@@ -1,3 +1,4 @@
+import Register from "../components/Register";
 import { Tile, CollectionHeading } from "../components/Collection";
 import { useMailLimit } from "../hooks/useMailLimit";
 import EmailProof from "../components/EmailProof";
@@ -425,12 +426,18 @@ function Invitation({ token }) {
       {([v]) =>
         !v ? (
           <Notice text="유효한 초대장이 아닙니다." />
+        ) : phase === 2 && v.mode === "member" ? (
+          <Register
+            email={email.trim()}
+            invitation={token}
+            done={() => next(4)}
+          />
         ) : phase === 4 ? (
           <>
             <p>
               {v.mode === "guest"
                 ? "입장했습니다."
-                : "관리자의 승인을 기다리고 있어요."}
+                : "가입이 완료됐어요. 관리자의 승인을 기다리고 있어요."}
             </p>
             {artist && (
               <Link to={"/portfolio/" + artist}>작품 보러 가기　</Link>
@@ -439,7 +446,11 @@ function Invitation({ token }) {
           </>
         ) : (
           <form onSubmit={advance}>
-            <h1>특별한 초대장이 도착했습니다.</h1>
+            <h1>
+              {v.mode === "member"
+                ? "이메일로 인증하기"
+                : "특별한 초대장이 도착했습니다."}
+            </h1>
             {phase === 0 && (
               <>
                 <p>
@@ -608,6 +619,7 @@ function SharedWork({ id, body, artist }) {
     >
       <small>RE:FRAME · 무단 복제 및 배포 금지</small>
       <h2>{body.title}</h2>
+      {body.byline && <small>글 · {body.byline}</small>}
       {body.cover && (
         <div className="cover">
           <Cover item={body} />

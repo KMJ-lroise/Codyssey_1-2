@@ -224,6 +224,7 @@ export default function Shelf({
           <Cover item={item} />
         </button>
         <h1>{item.title}</h1>
+        {item.byline && <small>글 · {item.byline}</small>}
         <Score value={item.score} />
         <div className="numbers">
           <button
@@ -267,6 +268,7 @@ export default function Shelf({
       {opened && (
         <section>
           <h2>{item.title}</h2>
+          {item.byline && <small>글 · {item.byline}</small>}
           <p>
             {item.category} · {item.date} {item.status}
           </p>

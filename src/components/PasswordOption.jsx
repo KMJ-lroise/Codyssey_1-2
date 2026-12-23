@@ -1,6 +1,15 @@
 import { useState } from "react";
 import { db } from "../lib/store";
-export default function PasswordOption({ setup = false }) {
+async function login(handle, password) {
+  if (handle.includes("@"))
+    return db.auth.signInWithPassword({ email: handle, password });
+  const { data, error } = await db.functions.invoke("artist-login", {
+    body: { handle, password },
+  });
+  if (error) return { error };
+  return db.auth.setSession(data);
+}
+export default function PasswordOption({ setup = false, join }) {
   const [msg, say] = useState(""),
     [busy, wait] = useState(false);
   async function submit(event) {
@@ -16,23 +25,20 @@ export default function PasswordOption({ setup = false }) {
     try {
       const { error } = setup
         ? await db.auth.updateUser({ password })
-        : await db.auth.signInWithPassword({
-            email: fields.get("email").trim(),
-            password,
-          });
+        : await login(fields.get("email").trim(), password);
       if (error)
         say(
           error.status === 429
             ? "잠시 후 다시 시도해 주세요."
             : setup
               ? "저장하지 못했습니다. 최근 로그인 상태와 비밀번호 조건을 확인하세요."
-              : "이메일과 비밀번호를 확인하세요. 처음에는 이메일 인증이 필요해요.",
+              : "아이디와 비밀번호를 확인하세요. 처음에는 이메일 인증이 필요해요.",
         );
       else {
         form.reset();
         say(
           setup
-            ? "저장했어요. 다음에는 메일 없이 로그인할 수 있어요."
+            ? "저장했어요. 다음에는 로그인하기할 수 있어요."
             : "로그인했습니다.",
         );
       }
@@ -53,8 +59,8 @@ export default function PasswordOption({ setup = false }) {
       <form onSubmit={submit}>
         {!setup && (
           <label>
-            아이디 (이메일)
-            <input name="email" type="email" required autoComplete="username" />
+            아이디 또는 이메일
+            <input name="email" type="text" required autoComplete="username" />
           </label>
         )}
         <label>
@@ -79,8 +85,13 @@ export default function PasswordOption({ setup = false }) {
           </label>
         )}
         <button disabled={busy}>
-          {busy ? "확인 중…" : setup ? "비밀번호 저장" : "메일 없이 로그인"}
+          {busy ? "확인 중…" : setup ? "비밀번호 저장" : "로그인하기"}
         </button>
+        {!setup && (
+          <button type="button" onClick={join}>
+            가입하기
+          </button>
+        )}
         <p role="status">{msg}</p>
       </form>
     </section>
