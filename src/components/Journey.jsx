@@ -80,7 +80,7 @@ export default function Journey({ index, finish }) {
       {index === 0 ? (
         <div className="leaves">
           {Array.from({ length: 12 }, (_, i) => (
-            <i key={i} style={{ animationDelay: 80 * i + "ms" }} />
+            <i key={i} style={{ animationDelay: 112 * i + 340 + "ms" }} />
           ))}
         </div>
       ) : null}
