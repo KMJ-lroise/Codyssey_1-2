@@ -1,4 +1,4 @@
-import reviews from "../reviews.webp";
+import reviews from "../shelves.webp";
 import projects from "../projects.webp";
 import portfolio from "../portfolio.webp";
 

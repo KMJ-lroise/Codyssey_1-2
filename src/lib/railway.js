@@ -177,7 +177,7 @@ function coach(c, d, i, time) {
   }
   c.restore();
 }
-export function train(ctx, elapsed) {
+export function train(ctx, elapsed, model) {
   const t = elapsed * 0.116;
   // First frame shows the engine in the foreground. Subsequent trips enter at the right edge.
   const head = (distance - 780 + t) % distance;
@@ -198,7 +198,8 @@ export function train(ctx, elapsed) {
   ctx.closePath();
   ctx.clip();
   positions.sort((a, b) => at(a.d).y - at(b.d).y);
-  for (const { d, i } of positions) coach(ctx, d, i, t);
+  if (model) model.render(ctx, positions, at);
+  else for (const { d, i } of positions) coach(ctx, d, i, t);
   const chimney = at(head + 23);
   if (
     chimney.y - 79 * chimney.s < 1024 &&

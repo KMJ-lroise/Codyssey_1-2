@@ -1,3 +1,4 @@
+import { express } from "../lib/express";
 import skyUrl from "../sky.webp";
 import { train } from "../lib/railway";
 import { waterfall } from "../lib/cascade";
@@ -49,7 +50,8 @@ export default function Falls({ trip }) {
     skyImage.src = skyUrl;
     const plate = new Image();
     plate.src = plateUrl;
-    let stop,
+    let model,
+      stop,
       frame,
       dead = false;
     Promise.all([base.decode(), plate.decode()])
@@ -122,13 +124,14 @@ export default function Falls({ trip }) {
         if (!motion) return;
 
         const flow = waterfall(source, falls);
+        model = express();
         function render(now) {
           if (dead) return;
           frame = requestAnimationFrame(render);
           if (document.hidden) return;
           ctx.clearRect(0, 0, 1536, 1024);
           flow(ctx, now);
-          train(ctx, now - start);
+          train(ctx, Math.max(0, now - start), model);
         }
         render(performance.now());
       })
@@ -136,6 +139,7 @@ export default function Falls({ trip }) {
     return () => {
       dead = true;
       stop?.();
+      model?.dispose();
       cancelAnimationFrame(frame);
     };
   }, [motion, sky === "밤"]);

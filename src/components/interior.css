@@ -15,7 +15,7 @@
   --y: 61%;
 }
 .interior.reviews {
-  background-image: url("../reviews.webp");
+  background-image: url("../shelves.webp");
   background-position: 32% center;
 }
 .interior.projects {
@@ -163,7 +163,7 @@
   pointer-events: none;
 }
 .reveal.reviews {
-  background-image: url("../reviews.webp");
+  background-image: url("../shelves.webp");
 }
 .reveal.projects {
   background-image: url("../projects.webp");
@@ -563,48 +563,9 @@ svg.instrument {
 .interior.reviews {
   container-type: size;
 }
-svg.floatingVolume {
-  position: absolute;
-  max-width: none;
-  width: max(100cqw, 177.683cqh);
-  height: auto;
-  left: 32%;
-  top: 50%;
-  transform: translate(-32%, -50%);
-  pointer-events: none;
-  z-index: -2;
-}
-.volumeLift,
-.sheetLift {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: bookHover ease-in-out infinite alternate;
-}
-.sheetLift {
-  animation-name: pageHover;
-}
-@keyframes bookHover {
-  from {
-    transform: translate(0, 3px) rotate(-0.35deg);
-  }
-  to {
-    transform: translate(1px, -6px) rotate(0.55deg);
-  }
-}
-@keyframes pageHover {
-  0% {
-    transform: translate(-2px, 4px) rotate(-4deg);
-  }
-  50% {
-    transform: translate(2px, -2px) rotate(5deg);
-  }
-  100% {
-    transform: translate(4px, -10px) rotate(-3deg);
-  }
-}
 .skySilk {
   position: absolute;
-  inset: -8% -25% 0;
+  inset: -6% 0 0 50%;
   pointer-events: none;
   mask-image: linear-gradient(black, rgba(0, 0, 0, 0.56) 47%, transparent 93%);
   mix-blend-mode: screen;
@@ -617,13 +578,13 @@ svg.floatingVolume {
   background: repeating-linear-gradient(
     99deg,
     transparent 0 4%,
-    #baf5ff55 6%,
-    #87fff933 6.7%,
+    #cfffffc4 6%,
+    #53fff595 6.7%,
     transparent 9%,
-    #c596ff52 15%,
+    #cd9bffae 15%,
     transparent 19%
   );
-  filter: blur(9px);
+  filter: blur(5px);
   opacity: 0.55;
 }
 .skySilk i:nth-child(2) {
@@ -632,10 +593,10 @@ svg.floatingVolume {
   opacity: 0.4;
 }
 .motion .skySilk i {
-  animation: skyFold 13s ease-in-out infinite alternate;
+  animation: skyFold 7s ease-in-out infinite alternate;
 }
 .motion .skySilk i:nth-child(2) {
-  animation: skyFall 10s -4s ease-in-out infinite alternate;
+  animation: skyFall 5.5s -4s ease-in-out infinite alternate;
 }
 @keyframes skyFold {
   from {
@@ -658,4 +619,69 @@ svg.floatingVolume {
     transform: scaleX(-0.94) skewX(-5deg);
     opacity: 0.7;
   }
+}
+.magicBook,
+.bookEntry {
+  position: absolute;
+  pointer-events: none;
+  width: max(134cqw, 238cqh);
+  aspect-ratio: 1120/540;
+  left: 30%;
+  top: 64%;
+  transform: translate(-50%, -50%);
+}
+.bookEntry {
+  width: 135%;
+  top: 51%;
+  left: 50%;
+  z-index: 1;
+}
+.journey.scene0 .reveal {
+  z-index: 0;
+}
+.roomTitle {
+  z-index: 1;
+}
+.skySilk {
+  mask-image:
+    linear-gradient(90deg, transparent, black 12%),
+    linear-gradient(black 0%, #000a 42%, transparent 88%);
+  mask-composite: intersect;
+}
+.skySilk:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    96deg,
+    transparent 0 3%,
+    #9afaff44 3.6%,
+    transparent 4%,
+    transparent 9%,
+    #54ffd9ad 10%,
+    transparent 11%
+  );
+  filter: blur(2px);
+}
+.motion .skySilk:after {
+  animation: skyFold 6s -2s ease-in-out infinite alternate;
+}
+@media (max-aspect-ratio: 1/1) {
+  .magicBook {
+    width: 300%;
+    left: 41%;
+  }
+}
+.brassOrbit {
+  position: absolute;
+  pointer-events: none;
+  left: 55.3385%;
+  top: 25.879%;
+  width: 19.53125%;
+  height: 29.296875%;
+  transform: translate(-50%, -50%);
+  animation: materialize 0.3s both;
+}
+.journey.scene0 button {
+  z-index: 2;
 }

@@ -1,3 +1,4 @@
+import Pages from "./Pages";
 import { memo, useEffect, useRef } from "react";
 import { stops } from "../lib/map";
 export const Atmosphere = memo(function Atmosphere() {
@@ -60,27 +61,7 @@ export default function Journey({ index, finish }) {
         aria-hidden="true"
         className={"reveal " + stops[index].path.slice(1)}
       />
-      {index === 0 && (
-        <>
-          {Array.from({ length: 8 }, (_, i) => (
-            <i
-              key={i}
-              className="flyPage"
-              style={{
-                "--turn": i * 45 + "deg",
-                animationDelay: i * 0.055 + "s",
-              }}
-            />
-          ))}
-        </>
-      )}
-      {index === 0 ? (
-        <div className="leaves">
-          {Array.from({ length: 12 }, (_, i) => (
-            <i key={i} style={{ animationDelay: 112 * i + 340 + "ms" }} />
-          ))}
-        </div>
-      ) : null}
+      {index === 0 && <Pages motion enter />}
       <button ref={ref} onClick={finish}>
         건너뛰기
       </button>
