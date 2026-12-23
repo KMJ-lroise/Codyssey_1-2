@@ -59,7 +59,7 @@ React 19, JavaScript, React Router, Vite, CSS, Supabase Auth·Postgres·Storage,
 
 ## 로그인과 실제 저장소 점검
 
-1. [로그인 화면](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/login)에서 이메일을 입력하세요. 최신 메일의 Confirm email address 또는 Log In을 우클릭해 링크 주소를 복사한 후 로그인 화면에 붙여 넣으세요. 숫자가 온 경우 인증번호를 입력해도 됩니다. 이 주소를 공유하지 마세요. 메일이 오지 않으면 스팸함을 확인하고 60초 후 다시 요청하세요.
+1. [로그인 화면](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/login)에서 이메일을 입력하세요. 최신 메일의 Confirm email address 또는 Log In을 우클릭해 링크 주소를 복사한 후 로그인 화면에 붙여 넣으세요. 숫자가 온 경우 인증번호를 입력해도 됩니다. 이 주소를 공유하지 마세요. 이미 받은 유효한 메일은 발송 요청 없이 사용할 수 있어요. 60초는 중복 요청 방지 시간입니다. Supabase 기본 메일 발송 한도는 프로젝트 전체에서 시간당 2통입니다. 한도 초과 시 새 메일이 발송되지 않으므로 화면에 표시된 예상 시각 이후 한 번만 요청하세요. 관리자와 승인된 회원은 로그인한 후 마이페이지에서 비밀번호를 설정해 다음부터 메일 없이 로그인할 수 있어요.
 2. [마이페이지](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/profile)에서 계정 권한을 확인하세요. 관리자와 개인 기록 권한이 있는 회원에게 **내 저장소 점검**이 나타납니다.
 3. **저장소 점검 시작**을 누르고 결과가 나올 때까지 기다리세요. 새 비공개 기록과 작은 시험 파일을 만들어 검사하고 시험 자료만 지웁니다. 브라우저를 닫거나 연결이 끊기면 시험 자료가 남을 수 있습니다.
 4. npm test는 연습용 데이터베이스와 가짜 서버 응답을 써서 권한과 정리 동작을 확인합니다. 실제 계정의 점검 결과는 마이페이지에 표시됩니다.

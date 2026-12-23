@@ -1,3 +1,5 @@
+import PasswordOption from "../components/PasswordOption";
+import { useMailLimit } from "../hooks/useMailLimit";
 import EmailProof from "../components/EmailProof";
 import { confirmMail } from "../lib/store";
 import AccountCheck from "../components/AccountCheck";
@@ -16,13 +18,8 @@ function Login() {
     [code, otp] = useState(""),
     [email, set] = useState(""),
     [msg, say] = useState("");
-  const [busy, wait] = useState(false),
-    [seconds, cool] = useState(0);
-  useEffect(() => {
-    if (!seconds) return;
-    const timer = setTimeout(() => cool((n) => Math.max(0, n - 1)), 1000);
-    return () => clearTimeout(timer);
-  }, [seconds]);
+  const [busy, wait] = useState(false);
+  const { seconds, pause, advice } = useMailLimit();
   async function submit(check) {
     if (busy || (!check && seconds)) return;
     wait(true);
@@ -40,8 +37,16 @@ function Login() {
           });
       if (error) {
         if (error.status === 429) {
-          cool(60);
-          say("메일 요청이 많아요. 잠시 후 다시 시도해 주세요.");
+          if (check)
+            say("인증 시도가 많아요. 잠시 후 최신 링크로 다시 확인해 주세요.");
+          else {
+            pause(error);
+            say(
+              error.code === "over_email_send_rate_limit"
+                ? ""
+                : "새 메일 요청이 제한됐어요. 잠시 기다려 주세요.",
+            );
+          }
         } else if (error.code === "invalid_proof")
           say("이 사이트의 인증 메일에서 링크 주소 전체를 복사해 주세요.");
         else if (error.code === "different_email")
@@ -64,7 +69,7 @@ function Login() {
       }
       if (!check) {
         send(true);
-        cool(60);
+        pause();
         otp("");
         say(
           "메일이 도착하면 아래 안내를 따라 주세요. 메일이 보이지 않으면 스팸함도 확인해 주세요.",
@@ -108,15 +113,30 @@ function Login() {
             />
           </label>
           {sent && <EmailProof value={code} onChange={otp} />}
+          {advice && <p role="alert">{advice}</p>}
           <button disabled={busy || (!sent && seconds > 0)}>
             {busy
               ? "확인 중…"
               : sent
                 ? "로그인"
                 : seconds
-                  ? seconds + "초 후 다시 요청"
+                  ? "중복 요청 방지 · " + seconds + "초"
                   : "로그인 메일 받기"}
           </button>
+          {!sent && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={(e) => {
+                if (e.currentTarget.form.reportValidity()) {
+                  send(true);
+                  say("아직 열지 않은 최신 로그인 메일의 링크를 사용하세요.");
+                }
+              }}
+            >
+              이미 받은 링크로 로그인
+            </button>
+          )}
           {sent && (
             <>
               <button
@@ -124,7 +144,9 @@ function Login() {
                 disabled={busy || seconds > 0}
                 onClick={() => submit(false)}
               >
-                {seconds ? seconds + "초 후 재발송" : "메일 다시 받기"}
+                {seconds
+                  ? "중복 요청 방지 · " + seconds + "초"
+                  : "메일 다시 받기"}
               </button>
               <button
                 type="button"
@@ -147,6 +169,7 @@ function Login() {
           연결 후 사용할 수 있습니다.
         </p>
       )}
+      {db && <PasswordOption />}
     </>
   );
 }

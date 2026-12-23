@@ -1,3 +1,4 @@
+import PasswordOption from "./PasswordOption";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { db } from "../lib/store";
@@ -36,6 +37,7 @@ export default function AccountCheck({ uid }) {
           }[role.role]
         }
       </h2>
+      {(admin || role.role === "member") && <PasswordOption setup />}
       {admin && <Link to="/admin">초대 및 회원 관리</Link>}
       {write && (
         <details>

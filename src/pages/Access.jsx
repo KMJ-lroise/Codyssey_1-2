@@ -1,3 +1,4 @@
+import { useMailLimit } from "../hooks/useMailLimit";
 import EmailProof from "../components/EmailProof";
 import { confirmMail } from "../lib/store";
 import { useState, useEffect, useRef } from "react";
@@ -259,6 +260,7 @@ function Admin() {
   );
 }
 function Invitation({ token }) {
+  const { seconds, advice, pause } = useMailLimit();
   const [email, mail] = useState(""),
     [code, verify] = useState(""),
     [name, type] = useState(""),
@@ -277,6 +279,7 @@ function Invitation({ token }) {
     [artist, choose] = useState("");
   async function advance(e) {
     e.preventDefault();
+    if (busy || (!phase && seconds)) return;
     wait(true);
     warn("");
     try {
@@ -290,6 +293,7 @@ function Invitation({ token }) {
             },
           }),
         );
+      if (!phase) pause();
       if (phase === 1) await checked(confirmMail(email, code));
       if (phase === 2 && !name.trim()) throw Error();
       if (phase === 3)
@@ -307,7 +311,16 @@ function Invitation({ token }) {
         requestAnimationFrame(() =>
           ticket.current?.scrollIntoView({ behavior: "smooth" }),
         );
-    } catch {
+    } catch (err) {
+      if (!phase && err.status === 429) {
+        pause(err);
+        warn(
+          err.code === "over_email_send_rate_limit"
+            ? ""
+            : "메일 요청이 제한됐어요. 잠시 기다려 주세요.",
+        );
+        return;
+      }
       warn(
         "인증할 수 없습니다. 초대 대상, 유효기간과 최신 메일의 링크 또는 인증번호를 확인하세요.",
       );
@@ -400,15 +413,32 @@ function Invitation({ token }) {
                 이메일 수정 또는 다시 요청
               </button>
             )}
+            {!phase && advice && <Notice error={advice} />}
+            {!phase && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={(e) => {
+                  if (e.currentTarget.form.reportValidity()) {
+                    warn("");
+                    next(1);
+                  }
+                }}
+              >
+                이미 받은 인증 메일 사용
+              </button>
+            )}
             {error && <Notice error={error} />}
             <button
               className={phase === 3 ? "ticket" : "primary"}
-              disabled={busy}
+              disabled={busy || (!phase && seconds > 0)}
             >
               {busy
                 ? "확인 중…"
                 : [
-                    "인증 메일 받기",
+                    seconds
+                      ? "중복 요청 방지 · " + seconds + "초"
+                      : "인증 메일 받기",
                     "인증하기",
                     "이름 확인",
                     "✦　입장하기　┊ ADMIT ONE",
