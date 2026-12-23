@@ -1,16 +1,6 @@
 import { useEffect, useRef } from "react";
-import {
-  T,
-  stage,
-  group,
-  box,
-  tube,
-  ball,
-  paint,
-  mesh,
-  aura,
-} from "../lib/stage";
-import cover from "../leather.webp";
+import { T, stage, group, box, paint, mesh, aura } from "../lib/stage";
+
 import parchment from "../manuscript.webp";
 import fallback from "../reviews.webp";
 const pi = Math.PI;
@@ -47,19 +37,47 @@ function leaf(parent, material, w, h) {
     },
   };
 }
+// Map the two different gilt boards and rounded spine directly from the library artwork.
+function binding(parent, material, side) {
+  const geo = new T.PlaneGeometry(1, 1, 40, 28);
+  const { position, uv } = geo.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const u = uv.getX(i),
+      v = uv.getY(i);
+    let x, y, z, s, t;
+    if (side) {
+      const right = side === 1;
+      const f = right ? u : 1 - u;
+      const inner = (right ? 523 : 477) + (right ? 10 : -11) * v;
+      const outer = right ? 714 + 86 * v : 291 - 101 * v;
+      const upper = 623 - 84 * f + 6 * Math.sin(f * pi);
+      const lower = 787 - 90 * f;
+      s = inner + (outer - inner) * f;
+      t = lower + (upper - lower) * v;
+      x = side * (8 + (91 + 52 * v) * f);
+      y = (v - 0.5) * 170;
+      z = 4 + 2 * Math.sin(f * pi);
+    } else {
+      x = 10.3 * (2 * u - 1);
+      y = (v - 0.5) * 170;
+      z = 5 + 7 * Math.sin(pi * u);
+      s = 477 - 11 * v + (46 + 21 * v) * u;
+      t = 787 - 164 * v + 4 * Math.sin(pi * u);
+    }
+    position.setXYZ(i, x, y, z);
+    uv.setXY(i, s / 1672, 1 - t / 941);
+  }
+  geo.computeVertexNormals();
+  mesh(parent, geo, material);
+}
 function volume(view) {
   const root = group(view.scene),
     gold = paint(0xffbc48, 33, 0xffefa4),
-    leather = paint(0x442011),
     edge = paint(0xffda8a);
-  const hide = texture(cover),
-    paper = texture(parchment);
-  const jacket = new T.MeshPhongMaterial({
-    map: hide,
-    specular: 0x5c3216,
-    shininess: 23,
-    emissiveMap: hide,
-    emissive: 0xa8783a,
+  const paper = texture(parchment);
+  const jacket = new T.MeshBasicMaterial({
+    map: texture(fallback),
+    side: T.DoubleSide,
   });
   const vellum = new T.MeshPhongMaterial({
     map: paper,
@@ -72,39 +90,41 @@ function volume(view) {
   for (const s of [-1, 1]) {
     const pivot = group(root);
     pivots.push([pivot, s]);
-    const x = s * 76;
-    box(pivot, leather, x, 0, 0, 151, 170, 6);
-    mesh(pivot, new T.PlaneGeometry(150, 169), jacket, x, 0, 3.2);
-    box(pivot, edge, x, 0, -10, 144, 162, 14);
-    mesh(pivot, new T.PlaneGeometry(144, 162), vellum, x, 0, -17.1);
-    for (let j = 0; j < 6; j++)
-      box(pivot, j % 2 ? edge : gold, x, 81.4, -4 - j * 2.2, 144, 0.85, 1.15);
-    for (const side of [-1, 1]) {
-      box(pivot, gold, x, 85 * side, 1, 152, 2.2, 6);
-      box(pivot, gold, x + side * 74, 0, 2, 2.1, 170, 4);
-      for (const y of [-79, 79]) ball(pivot, gold, x + side * 69, y, 4, 2.6);
+    const x = s * 54;
+    binding(pivot, jacket, s);
+    for (let j = 0; j < 12; j++) {
+      const span = 147 - j * 0.66;
+      box(
+        pivot,
+        j % 3 ? edge : gold,
+        (s * span) / 2,
+        84,
+        -j * 1.35,
+        span,
+        2,
+        1.4,
+      );
     }
     for (let n = 0; n < 5; n++) {
-      const page = leaf(pivot, vellum, 139, 152);
-      page.shape.position.set(x, 6 + n * 2, -21 - n * 4);
-      page.shape.rotation.x = -0.13 - n * 0.05;
+      const page = leaf(pivot, vellum, 99, 143);
+      page.shape.position.set(x, 8 + n * 4, -21 - n * 4);
+      page.shape.rotation.x = -0.09 - n * 0.03;
       page.bend(n, 4 + n * 2.5);
     }
   }
-  tube(root, leather, 0, 0, 2, 10, 169);
-  for (const y of [-83, -72, -55, 54, 72, 83])
-    tube(root, gold, 0, y, 2, 10.6, 3);
+  binding(root, jacket, 0);
+  aura(root, 0, 94, 7, 145, 0xffcf67, 0.42);
   for (let j = 0; j < 8; j++) {
     const turn = group(root, 0, 2, -16);
-    const page = leaf(turn, vellum, 134, 152);
-    page.shape.position.x = 67;
+    const page = leaf(turn, vellum, 98, 146);
+    page.shape.position.x = 49;
     sheets.push({ turn, page, j });
   }
   const floating = Array.from({ length: 18 }, (_, i) => {
     const w = 23 + ((i * 13) % 28);
     return leaf(view.scene, vellum, w, w * 1.32);
   });
-  aura(root, 0, 86, 0, 270, 0xffae36, 0.86);
+  aura(root, 0, 86, 0, 270, 0xffae36, 0.43);
   aura(root, 0, -76, 52, 110, 0xff9c24, 0.41);
   const fire = new T.PointLight(0xffbf63, 17000, 460);
   fire.position.set(0, 105, 40);
@@ -125,23 +145,23 @@ function volume(view) {
       0,
     );
     root.rotation.set(
-      0.81 + 0.08 * Math.sin(0.84 * t) - zoom * 0.61,
+      0.91 + 0.042 * Math.sin(0.84 * t) - zoom * 0.61,
       0.12 * Math.sin(0.72 * t) + 1.3 * (1 - open),
       0.035 * Math.cos(0.94 * t) - 0.3 * (1 - open),
     );
     for (const [pivot, s] of pivots) {
-      pivot.rotation.y = s * (0.22 + 0.03 * Math.cos(t) + 1.08 * (1 - open));
-      pivot.rotation.z = s * (0.29 * open);
+      pivot.rotation.y = s * (0.35 + 0.02 * Math.cos(t) + 1.08 * (1 - open));
     }
     for (const { turn, page, j } of sheets) {
       const angle =
         enter && !settle
           ? ease((t - 0.6 - j * 0.112) / 0.64)
-          : 0.5 + 0.46 * Math.sin(t * 0.54 + j * 0.88);
-      turn.rotation.y = 0.29 + angle * (pi - 0.58);
-      turn.rotation.z = 0.12;
-      turn.rotation.x = -0.12;
-      page.bend(t * 1.6 + j, 10 + 10 * Math.sin(angle * pi));
+          : 0.5 + 0.43 * Math.cos((j * pi) / 7 + 0.16 * Math.sin(t * 0.84 + j));
+      turn.rotation.y = 0.46 + angle * (pi - 0.92);
+      turn.rotation.z = 0.15 * Math.cos(angle * pi);
+      turn.rotation.x = -0.04;
+      page.shape.scale.x = 0.96 + 0.26 * Math.sin(angle * pi);
+      page.bend(t * 1.6 + j, 19 + 23 * Math.sin(angle * pi));
     }
     floating.forEach(({ shape, bend }, i) => {
       const d = (t / (11 + (i % 5)) + i * 0.618) % 1;
@@ -174,7 +194,7 @@ export default function Pages({ motion, enter = false }) {
   const ref = useRef();
   useEffect(() => {
     const el = ref.current;
-    const view = stage(el, 1120, 540, enter ? 1 : 1.25);
+    const view = stage(el, 1120, 540, enter ? 1.55 : 1.7);
     if (!view) {
       el.style.background = "center/cover url(" + fallback + ")";
       return;

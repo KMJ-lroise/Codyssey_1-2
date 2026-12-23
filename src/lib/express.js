@@ -16,11 +16,11 @@ function wagon(root, engine) {
   const body = group(root);
   const gold = paint(0xd79840, 38, 0xffec95),
     brass = paint(0x98612a),
-    red = paint(0x792037),
+    red = paint(0x871431),
     black = paint(0x171325),
-    iron = paint(0x30283a, 27, 0xa697aa),
+    iron = paint(0x201830, 58, 0xffd3a8),
     ruby = paint(0x4b1123),
-    glass = light(0xffcd6a),
+    glass = light(0xff8c35),
     bulb = light(0xfff3ac);
   const wheels = [];
   box(body, black, 0, 14, 0, 96, 10, 30);
@@ -55,7 +55,16 @@ function wagon(root, engine) {
       box(body, bulb, x, 43, z, 8, 12, 2);
       box(body, red, x, 50, z, 10, 1.3, 2.3);
       box(body, ruby, x, 29, z, 9, 4, 1.2);
-      ball(body, gold, x, 29, z, 1.2);
+      const face = z + Math.sign(z) * 1.15;
+      box(body, gold, x, 29, face, 2.6, 2.6, 0.6).rotation.z = Math.PI / 4;
+      for (const side of [-1, 1]) {
+        ball(body, gold, x + side * 4, 29, face, 0.68);
+        box(body, brass, x + side * 4.7, 46, face, 0.62, 21, 0.6);
+        box(body, ruby, x + side * 3.6, 47, face, 1.3, 16, 0.4).rotation.z =
+          side * 0.065;
+      }
+      box(body, brass, x, 54, face, 9, 0.9, 0.6);
+      box(body, gold, x, 35.8, face, 11, 0.9, 1.2);
     }
     for (const x of [cx - w / 2 + 1, cx + w / 2 - 1])
       box(body, gold, x, 43, z, 1.6, 39, 1.5);
@@ -72,7 +81,30 @@ function wagon(root, engine) {
     box(body, gold, x, 47, 0, 2.5, 19, 11);
     box(body, glass, x, 47, 0, 3, 17, 9);
   }
+  for (let x = cx - w / 2 + 5; x < cx + w / 2; x += 9) {
+    const seam = hoop(body, brass, 17.18, 0.35, x, 61, 0, 40);
+    seam.rotation.y = tau / 4;
+    seam.scale.y = 0.53;
+  }
   if (engine) {
+    for (const side of [-1, 1]) {
+      tube(body, gold, 14, 43, side * 15.5, 0.74, 54, "x");
+      for (let x = -10; x < 42; x += 5)
+        ball(body, brass, x, 39, side * 15, 0.74);
+      for (const x of [-9, 13, 37])
+        tube(body, brass, x, 39, side * 15.6, 0.84, 10);
+      box(body, ruby, 14, 26, side * 16, 54, 4, 2);
+      box(body, gold, 14, 27, side * 17, 55, 0.64, 0.6);
+    }
+    for (let j = 0; j < 16; j++)
+      ball(
+        body,
+        gold,
+        45,
+        38 + 12.6 * Math.cos((j * tau) / 16),
+        12.6 * Math.sin((j * tau) / 16),
+        0.87,
+      );
     tube(body, iron, 14, 38, 0, 15, 56, "x");
     for (const x of [-12, -6, 9, 28, 42])
       tube(body, gold, x, 38, 0, 15.6, 1.6, "x");
@@ -105,7 +137,7 @@ function wagon(root, engine) {
 }
 export function express() {
   const canvas = document.createElement("canvas"),
-    view = stage(canvas, 436, 304, 1.4);
+    view = stage(canvas, 436, 304, 2);
   if (!view) return null;
   const cars = [true, false, false].map((engine) => wagon(view.scene, engine));
   const pitch = 0.475,

@@ -2,7 +2,7 @@ import { preloadRoom } from "../lib/rooms";
 import { detail } from "../lib/detail";
 import { useEffect } from "react";
 import { useState } from "react";
-import { Cover } from "./Fields";
+import { useMedia } from "./Fields";
 import Pages from "./Pages";
 import { useContext, useRef } from "react";
 import { Link } from "react-router-dom";
@@ -10,6 +10,42 @@ import { Settings } from "../hooks/useSettings";
 import { stops } from "../lib/map";
 import "./interior.css";
 
+// Coordinates measured on the original 1586 × 992 glass plate.
+const facets = [
+  [437, 246, 282, 150, "437,246 665,295 719,332 582,396 520,365"],
+  [860, 246, 255, 143, "860,329 911,296 1115,246 1071,358 949,389"],
+  [333, 372, 275, 151, "333,372 545,419 608,460 411,523"],
+  [922, 377, 267, 160, "922,451 1189,377 1081,537"],
+  [507, 483, 188, 154, "507,540 695,483 613,637"],
+  [753, 503, 223, 141, "753,586 790,509 824,503 976,550 851,644"],
+];
+function Gem({ item, slot, selected }) {
+  const url = useMedia(item.cover);
+  const [x, y, width, height, points] = facets[slot];
+  const [broken, fail] = useState("");
+  if (!url || url === broken) return null;
+  return (
+    <g>
+      <clipPath id={"gem" + slot}>
+        <polygon points={points} />
+      </clipPath>
+      <image
+        href={url}
+        x={x}
+        y={y}
+        width={width}
+        height={height}
+        preserveAspectRatio="xMidYMid slice"
+        opacity={selected ? 1 : 0.88}
+        clipPath={"url(#gem" + slot + ")"}
+        onError={() => fail(url)}
+      />
+      {selected && (
+        <polygon points={points} fill="none" stroke="#fff5c4" strokeWidth="3" />
+      )}
+    </g>
+  );
+}
 export default function Interior({ place, signed, works }) {
   const { motion } = useContext(Settings);
   const stage = useRef(null),
@@ -71,9 +107,24 @@ export default function Interior({ place, signed, works }) {
       />
       {work && (
         <>
-          <div className="exhibit">
-            {work.cover ? <Cover item={work} /> : <strong>{work.title}</strong>}
-          </div>
+          <svg className="facets" viewBox="0 0 1586 992" aria-hidden="true">
+            {works
+              .slice(
+                Math.floor((slide % works.length) / 6) * 6,
+                Math.floor((slide % works.length) / 6) * 6 + 6,
+              )
+              .map(
+                (item, slot) =>
+                  item.cover && (
+                    <Gem
+                      key={item.id + ":" + item.cover}
+                      item={item}
+                      slot={slot}
+                      selected={work === item}
+                    />
+                  ),
+              )}
+          </svg>
           <div className="slideControls">
             <button
               aria-label="이전 작품"

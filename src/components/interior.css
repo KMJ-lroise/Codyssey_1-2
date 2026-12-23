@@ -396,26 +396,30 @@
 .interior.portfolio {
   container-type: size;
 }
-.exhibit {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(43cqw, 68.8cqh);
-  height: max(20.5cqw, 32.8cqh);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-  background: #09112a;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  color: #ffdeb2;
-  font-size: clamp(18px, 3vw, 46px);
+.interior.portfolio,
+.journey .reveal.portfolio {
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-color: #080f20;
 }
-.exhibit img {
+.portfolio .roomDetail {
+  object-fit: contain;
+}
+.facets {
+  max-width: none;
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  position: absolute;
-  object-fit: contain;
+  pointer-events: none;
+}
+.portfolio .skySilk {
+  inset: auto;
+  left: 50%;
+  top: 50%;
+  transform: translateY(-50%);
+  height: min(100cqh, 62.55cqw);
+  width: min(50cqw, 79.94cqh);
 }
 .slideControls {
   position: absolute;

@@ -57,6 +57,18 @@ function construct(scene) {
         1,
       ).rotation.z = a;
     }
+    for (const side of [-1, 1]) {
+      hoop(band, bright, r, 0.42, 0, 0, side * (i ? 2.2 : 3.4));
+      for (let j = 0; j < 12; j++) {
+        const a = (j * tau) / 12,
+          x = r * Math.cos(a),
+          y = r * Math.sin(a);
+        box(band, gold, x, y, side * (i ? 2 : 3), 4, 4, 1).rotation.z =
+          a + tau / 8;
+        ball(band, bright, x, y, side * (i ? 2.8 : 3.8), 1.22);
+      }
+    }
+    hoop(band, bright, 7.5, 0.72, r, 0, 0).rotation.x = 1.1;
     ball(band, bright, r, 0, 0, 6);
     ball(band, gold, -r, 0, 0, 4);
     batch(band);
