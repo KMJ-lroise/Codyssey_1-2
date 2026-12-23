@@ -295,3 +295,29 @@
 .protected textarea {
   user-select: text;
 }
+.archive .feedbackChart {
+  padding: 16px 18px;
+  background: #142845;
+  border-radius: 12px;
+  border: 1px solid #93bdef42;
+}
+.feedbackChart div {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.feedbackChart progress {
+  min-width: 0;
+  width: 100%;
+  accent-color: #8bdfd6;
+}
+.feedbackChart div:nth-of-type(2) progress {
+  accent-color: #edc587;
+}
+.feedbackChart div:nth-of-type(3) progress {
+  accent-color: #9faff0;
+}

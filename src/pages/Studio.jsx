@@ -323,7 +323,9 @@ export default function Studio({ item, uid }) {
       )}
       {!draft && (
         <fieldset disabled={busy}>
-          <h3>피드백 · {comments.length}</h3>
+          <h3>
+            {db ? "개인 메모" : "피드백"} · {comments.length}
+          </h3>
           <button aria-pressed={!all} onClick={() => toggle(false)}>
             버전별 댓글
           </button>

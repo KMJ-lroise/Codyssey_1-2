@@ -53,7 +53,40 @@ const origin = () =>
   location.origin +
   location.pathname.split("/admin")[0].split("/profile")[0] +
   (location.hash.startsWith("#/") ? "#" : "");
+const invitationURL = (token) =>
+  origin().replace(/\/$/, "") + "/invite/" + token;
+function InviteAddress({ address }) {
+  const ref = useRef();
+  const [message, say] = useState("");
+  return (
+    <div className="bar">
+      <input
+        ref={ref}
+        aria-label="초대 주소"
+        readOnly
+        value={address}
+        onFocus={(e) => e.target.select()}
+      />
+      <button
+        type="button"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(address);
+            say("복사했어요. 초대할 분에게만 보내세요.");
+          } catch {
+            ref.current.select();
+            say("선택된 주소를 복사하세요.");
+          }
+        }}
+      >
+        초대 링크 복사
+      </button>
+      <small role="status">{message}</small>
+    </div>
+  );
+}
 function Admin() {
+  const [issuing, issue] = useState(false);
   const [only, pick] = useState(""),
     [mode, kind] = useState("열람용"),
     [policy, method] = useState("지정 이메일"),
@@ -63,7 +96,7 @@ function Admin() {
   const [msg, say] = useState("");
   async function run(q, reload) {
     try {
-      await checked(q);
+      await checked(q.select().single());
       reload();
       say("저장했습니다.");
     } catch {
@@ -135,8 +168,17 @@ function Admin() {
                   onChange={end}
                 />
                 <button
+                  disabled={issuing}
                   onClick={async () => {
                     try {
+                      issue(true);
+                      link("");
+                      say("");
+                      if (
+                        expires &&
+                        Date.parse(expires + ":00+09:00") <= Date.now()
+                      )
+                        return say("종료 시각은 지금보다 뒤로 정하세요.");
                       if (policy === "지정 이메일" && !email.includes("@"))
                         return say("이메일을 확인하세요.");
                       const data = await checked(
@@ -153,52 +195,89 @@ function Admin() {
                           .select()
                           .single(),
                       );
-                      link(
-                        origin().replace(/\/$/, "") + "/invite/" + data.token,
-                      );
+                      link(invitationURL(data.token));
                       reload();
                     } catch {
                       say("초대장을 발급하지 못했습니다.");
+                    } finally {
+                      issue(false);
                     }
                   }}
                 >
-                  링크 만들기
+                  {issuing ? "발급 중…" : "링크 만들기"}
                 </button>
-                {url && (
-                  <input
-                    aria-label="초대 주소"
-                    readOnly
-                    value={url}
-                    onFocus={(e) => e.target.select()}
-                  />
-                )}
+                {url && <InviteAddress key={url} address={url} />}
                 <p role="status">{msg}</p>
-                {invites.map((i) => (
-                  <p key={i.token}>
-                    {i.mode} · {i.email || "최초 이메일"} ·{" "}
-                    {i.claimed ? "사용" : "대기"}{" "}
-                    <button
-                      disabled={i.revoked}
-                      onClick={() =>
-                        run(
-                          db
-                            .from("invites")
-                            .update({ revoked: true })
-                            .eq("token", i.token),
-                          reload,
-                        )
-                      }
-                    >
-                      {i.revoked ? "취소됨" : "초대 취소"}
-                    </button>
-                  </p>
-                ))}
+                <h3>발급한 초대장 · {invites.length}</h3>
+                {invites.map((i) => {
+                  const expired =
+                    i.expires && Date.parse(i.expires) <= Date.now();
+                  const address = invitationURL(i.token);
+                  return (
+                    <section key={i.token}>
+                      <b>
+                        {i.mode === "member" ? "회원가입용" : "열람용"} ·{" "}
+                        {i.email || "최초 이메일"}
+                      </b>
+                      <p>
+                        {i.revoked
+                          ? "취소됨"
+                          : expired
+                            ? "기간 만료"
+                            : i.claimed
+                              ? "사용함"
+                              : "대기 중"}{" "}
+                        ·{" "}
+                        {i.expires
+                          ? new Date(i.expires).toLocaleString("ko-KR", {
+                              timeZone: "Asia/Seoul",
+                            }) + "까지 (한국 시간)"
+                          : "기간 제한 없음"}
+                      </p>
+                      {i.only_record && (
+                        <p>
+                          작품 ·{" "}
+                          {records.find((r) => r.id === i.only_record)?.body
+                            .title || "지정 작품"}
+                        </p>
+                      )}
+                      {!i.revoked &&
+                        !expired &&
+                        !i.claimed &&
+                        url !== address && (
+                          <details>
+                            <summary>발급한 주소 보기</summary>
+                            <InviteAddress address={address} />
+                          </details>
+                        )}
+                      <button
+                        disabled={
+                          i.revoked ||
+                          expired ||
+                          !!(i.claimed && i.mode === "member")
+                        }
+                        onClick={() => {
+                          if (url === address) link("");
+                          return run(
+                            db
+                              .from("invites")
+                              .update({ revoked: true })
+                              .eq("token", i.token),
+                            reload,
+                          );
+                        }}
+                      >
+                        {i.revoked ? "취소됨" : "초대 취소"}
+                      </button>
+                    </section>
+                  );
+                })}
                 <h2>회원 승인</h2>
                 {members
                   .filter((m) => m.role !== "admin")
                   .map((m) => (
                     <form
-                      key={m.uid}
+                      key={m.uid + m.role + m.rights.join()}
                       onSubmit={(e) => {
                         e.preventDefault();
                         run(
@@ -214,7 +293,14 @@ function Admin() {
                       }}
                     >
                       <b>
-                        {m.name} · {m.role}
+                        {m.name} ·{" "}
+                        {
+                          {
+                            member: "승인 완료",
+                            pending: "승인 대기",
+                            blocked: "차단됨",
+                          }[m.role]
+                        }
                       </b>
                       {Object.keys(rights).map((k) => (
                         <label key={k}>
@@ -247,8 +333,13 @@ function Admin() {
                 <h2>방문 기록</h2>
                 {visits.map((v) => (
                   <p key={v.id}>
-                    {v.name} · {v.record_id || "입장"} ·{" "}
-                    {v.ip || "IP 정보 없음"} · {new Date(v.at).toLocaleString()}
+                    {v.name} ·{" "}
+                    {v.record_id
+                      ? records.find((r) => r.id === v.record_id)?.body.title ||
+                        "작품 열람"
+                      : "입장"}{" "}
+                    · {v.ip || "IP 정보 없음"} ·{" "}
+                    {new Date(v.at).toLocaleString()}
                   </p>
                 ))}
               </>
@@ -456,7 +547,13 @@ export function Team({ item, uid }) {
     <Remote
       query={() =>
         Promise.all([
-          checked(db.from("members").select("uid,name").eq("role", "member")),
+          checked(
+            db
+              .from("members")
+              .select("uid,name")
+              .eq("role", "member")
+              .contains("rights", ["team"]),
+          ),
           checked(db.from("team").select().eq("record_id", item.id)),
         ])
       }
@@ -464,6 +561,7 @@ export function Team({ item, uid }) {
       {([members, assigned], reload) => (
         <details>
           <summary>공동 작업자 지정</summary>
+          {!members.length && <p>공동 작업 권한을 승인받은 회원이 없어요.</p>}
           {members
             .filter((m) => m.uid !== uid)
             .map((m) => (
@@ -605,6 +703,32 @@ export function Shared({ artist, wanted }) {
     </Remote>
   );
 }
+function FeedbackChart({ notes, label }) {
+  const total = notes.length;
+  return (
+    <section className="feedbackChart">
+      <strong>
+        {label} · 의견 {total}개
+      </strong>
+      {total === 0 ? (
+        <p>이 범위에 등록된 의견이 없어요.</p>
+      ) : (
+        ["수정 사항 반영", "제안 참고", "검토 중"].map((state) => {
+          const count = notes.filter((n) => n.state === state).length;
+          return (
+            <div key={state}>
+              <span>{state}</span>
+              <progress aria-label={state} value={count} max={total} />
+              <span>
+                {count}건 · {Math.round((count * 100) / total)}%
+              </span>
+            </div>
+          );
+        })
+      )}
+    </section>
+  );
+}
 export function Discussion({ record, owner, entries = [] }) {
   const api = useRef(),
     [request, seek] = useState(null),
@@ -618,22 +742,40 @@ export function Discussion({ record, owner, entries = [] }) {
   function change(id) {
     pick(id);
     seek(null);
-    type("");
+    say("");
   }
 
-  const [text, type] = useState(""),
-    [msg, say] = useState("");
-  async function run(q, load) {
+  const [drafts, setDrafts] = useState({}),
+    [msg, say] = useState(""),
+    [busy, wait] = useState(false);
+  const text = drafts[active.id] || "";
+  function type(value) {
+    setDrafts((old) => ({
+      ...old,
+      [active.id]:
+        typeof value === "function" ? value(old[active.id] || "") : value,
+    }));
+  }
+  async function run(q, load, posting = false) {
+    if (busy) return;
+    wait(true);
+    say("");
     try {
-      await checked(q);
+      await checked(q.select("id").single());
+      if (posting) {
+        type("");
+        say("의견을 등록했어요.");
+      }
       load();
-      type("");
     } catch {
-      say("처리 권한을 확인해 주세요.");
+      say("저장하지 못했어요. 연결과 공동 작업 권한을 확인하세요.");
+    } finally {
+      wait(false);
     }
   }
   return (
     <Remote
+      refresh
       query={() =>
         checked(
           db.from("feedback").select().eq("record_id", record).order("created"),
@@ -643,6 +785,11 @@ export function Discussion({ record, owner, entries = [] }) {
       {(notes, load) => (
         <section>
           <h3>공동 작업 의견</h3>
+          <FeedbackChart
+            notes={notes.filter((n) => all || n.version_id === active.id)}
+            label={all ? "프로젝트 전체" : active.name}
+          />
+
           <div className="bar">
             {options.map((o) => (
               <button
@@ -683,7 +830,7 @@ export function Discussion({ record, owner, entries = [] }) {
                     text={n.text}
                     seek={(seconds) => {
                       if (options.some((o) => o.id === n.version_id)) {
-                        pick(n.version_id);
+                        change(n.version_id);
                         seek({ seconds });
                       }
                     }}
@@ -695,6 +842,7 @@ export function Discussion({ record, owner, entries = [] }) {
                     <label key={s}>
                       <input
                         type="checkbox"
+                        disabled={busy}
                         checked={i ? n.state === s : n.read}
                         onChange={(e) =>
                           run(
@@ -723,6 +871,7 @@ export function Discussion({ record, owner, entries = [] }) {
               onClick={async () => {
                 try {
                   let n = await api.current.time();
+                  if (!Number.isFinite(n)) throw Error();
                   type((t) => t + " " + formatTime(n) + " ");
                 } catch {
                   say("영상이 준비되지 않았습니다.");
@@ -732,21 +881,31 @@ export function Discussion({ record, owner, entries = [] }) {
               재생 시간 넣기
             </button>
           )}
-          <Field label="의견" type="memo" value={text} onChange={type} />
+          <Field
+            label={active.name + "에 의견 작성"}
+            type="memo"
+            disabled={busy}
+            maxLength={4000}
+            value={text}
+            onChange={type}
+          />
           <button
-            disabled={!text.trim()}
+            disabled={busy || !text.trim()}
             onClick={() =>
               run(
-                db
-                  .from("feedback")
-                  .insert({ record_id: record, version_id: active.id, text }),
+                db.from("feedback").insert({
+                  record_id: record,
+                  version_id: active.id,
+                  text: text.trim(),
+                }),
                 load,
+                true,
               )
             }
           >
-            의견 등록
+            {busy ? "저장 중…" : "의견 등록"}
           </button>
-          {msg}
+          <p role="status">{msg}</p>
         </section>
       )}
     </Remote>

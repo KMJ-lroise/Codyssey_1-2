@@ -20,6 +20,7 @@ await assert.rejects(
   ),
 );
 await db.exec(readFileSync("supabase/gallery.sql", "utf8"));
+await db.exec(readFileSync("supabase/version_feedback.sql", "utf8"));
 const rows = async (sql) => (await db.query(sql)).rows;
 await db.exec(`insert into members values('${a}','Owner','admin','{}');
 insert into invites(token,mode,issuer) values('${code}','member','${a}');
@@ -42,6 +43,44 @@ await db.exec(
 );
 assert.equal((await rows("select * from records")).length, 1);
 assert.equal((await rows("select * from feedback")).length, 1);
+const version = crypto.randomUUID();
+await db.exec(
+  `update records set body=body||jsonb_build_object('entries',jsonb_build_array(jsonb_build_object('id','${version}','teamVideo',true,'video','${a}/clip','text','personal')));set app.uid='${b}'`,
+);
+assert.equal(
+  (await rows("select * from showcase(null)"))[0].body.entries[0].text,
+  undefined,
+);
+assert.equal((await rows(`select team_media('${a}/clip') ok`))[0].ok, true);
+const addVersionNote = () =>
+  rows(
+    `insert into feedback(record_id,version_id,text) values('${r}','${version}','2:05 edit')`,
+  );
+await addVersionNote();
+assert.equal((await rows("select * from feedback")).length, 2);
+assert.equal(
+  (await rows("update feedback set read=true returning id")).length,
+  0,
+);
+assert.equal(
+  (await rows("update records set body=body returning id")).length,
+  0,
+);
+await db.exec(
+  `set app.uid='${a}';update feedback set state='수정 사항 반영',read=true where version_id='${version}';update records set body=jsonb_set(body,'{entries,0,teamVideo}','false');set app.uid='${b}'`,
+);
+assert.equal((await rows("select * from feedback")).length, 1);
+assert.equal((await rows(`select team_media('${a}/clip') ok`))[0].ok, false);
+await assert.rejects(addVersionNote());
+await db.exec(`set app.uid='${a}'`);
+assert.equal(
+  (await rows("select * from feedback where read and state='수정 사항 반영'"))
+    .length,
+  1,
+);
+console.log(
+  "PASS version notes and media revoked together, owner retains history",
+);
 console.log(
   "PASS owner, pending, one-time invitation, collaborator, field privacy, feedback, deletion protection",
 );
