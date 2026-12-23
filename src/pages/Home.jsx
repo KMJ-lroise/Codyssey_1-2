@@ -81,7 +81,7 @@ export default function Home({ motion }) {
   }, []);
   return (
     <main
-      onClick={travel}
+      onClickCapture={travel}
       ref={scene}
       className="scene"
       onTouchStart={(e) => (start.current = e.touches[0].clientX)}
