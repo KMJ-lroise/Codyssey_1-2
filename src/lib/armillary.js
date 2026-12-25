@@ -1,15 +1,4 @@
-import {
-  group,
-  stage,
-  paint,
-  T,
-  ball,
-  hoop,
-  aura,
-  mesh,
-  batch,
-  tau,
-} from "./stage";
+import { group, tube, T, ball, hoop, aura, mesh, batch, tau } from "./stage";
 // Wrap an engraved scale around both faces of a rotating metal band.
 function scaleMaterial() {
   const canvas = document.createElement("canvas");
@@ -38,6 +27,16 @@ function scaleMaterial() {
     if (i % 16 === 0) c.fillText(["✦", "☾", "✧", "☉"][(i / 16) % 4], x + 8, 62);
     if (i % 16 === 8) c.fillText(String((i / 8) * 10) + "°", x, 62);
   }
+  c.globalCompositeOperation = "source-atop";
+  for (let i = 0; i < 48; i++) {
+    const x = 4096 * (i / 48);
+    const glow = c.createLinearGradient(x, 0, x + 85, 0);
+    glow.addColorStop(0, "#10061766");
+    glow.addColorStop(0.5, "#ffd5a21a");
+    glow.addColorStop(1, "#150f2133");
+    c.fillStyle = glow;
+    c.fillRect(x, 0, 86, 96);
+  }
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 8;
@@ -48,17 +47,37 @@ function scaleMaterial() {
     specularMap: map,
     side: T.DoubleSide,
     emissiveMap: map,
-    emissive: 0x684429,
+    emissive: 0x895331,
+    color: 0xe8cec3,
+    shininess: 64,
+    specular: 0xfdd7b1,
   });
 }
-import { tube } from "./stage";
+// Reflections from a cool sky, warm floor and narrow white light sources.
+function polished(bright) {
+  return new T.ShaderMaterial({
+    uniforms: { gain: { value: bright ? 1.25 : 0.71 } },
+    vertexShader: `varying vec3 n;void main(){n=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `
+ uniform float gain;varying vec3 n;
+ void main(){
+ vec3 r=reflect(vec3(0.,0.,-1.),normalize(n));
+ float light=.5+.5*r.y;
+ vec3 brass=mix(vec3(.16,.055,.026),vec3(.84,.49,.19),light);
+ brass=mix(brass,vec3(.18,.09,.07),smoothstep(.67,.91,light));
+ float shine=pow(max(0.,1.-abs(r.y-.43)),13.)+.84*pow(max(0.,1.-abs(r.y+.67)),10.)+.67*pow(abs(r.x),17.);
+ gl_FragColor=vec4(brass*gain+shine*vec3(1.,.87,.62),1.);
+ }`,
+  });
+}
+
 function sunMaterial() {
   const c = document.createElement("canvas");
   c.width = 1536;
   c.height = 768;
   const b = c.getContext("2d"),
     g = b.createLinearGradient(0, 0, 0, 768);
-  ["#322043", "#523668", "#aa5725", "#ffb02f", "#fff9a3", "#ff8526"].forEach(
+  ["#151634", "#403152", "#382039", "#a04717", "#ffb03b", "#ffefc3"].forEach(
     (v, i) => g.addColorStop(i / 5, v),
   );
   b.fillStyle = g;
@@ -87,40 +106,86 @@ function sunMaterial() {
       b.stroke();
     }
   }
+  // Lines and bright intersections on the globe rotate with the crystal.
+  b.shadowBlur = 7;
+  b.strokeStyle = "#ffcb78";
+  b.lineWidth = 3;
+  for (let i = 0; i < 12; i++) {
+    const x = i * 128;
+    for (const dir of [-1, 1]) {
+      b.beginPath();
+      b.moveTo(x - 83, 389 - dir * 109);
+      b.lineTo(x + 83, 389 + dir * 109);
+      b.stroke();
+    }
+    b.fillStyle = "#fff9cf";
+    b.beginPath();
+    for (let k = 0; k < 16; k++) {
+      const a = (k * tau) / 16,
+        r = k % 2 ? 5 : k % 4 ? 15 : 34;
+      b.lineTo(x + Math.cos(a) * r, 389 + Math.sin(a) * r);
+    }
+    b.fill();
+  }
   const map = new T.CanvasTexture(c);
   map.colorSpace = T.SRGBColorSpace;
   return new T.MeshPhongMaterial({
     map,
     emissiveMap: map,
-    emissive: 0xffdaa8,
-    shininess: 32,
-    specular: 0xffedac,
+    emissive: 0xffefd6,
+    color: 0x544344,
+    shininess: 80,
+    specular: 0x70584d,
   });
 }
 export function instrument(scene, inside) {
   const root = group(scene, inside ? 22 : 0, inside ? 338 : 0, 0);
-  if (inside) root.scale.setScalar(1.48);
-  const gold = paint(0x8b4418, 35, 0xffb964),
-    bright = paint(0xe89c39, 45, 0xffefad),
+  if (inside) root.scale.setScalar(1.47);
+  const gold = polished(false),
+    bright = polished(true),
     scale = scaleMaterial();
-  bright.emissive.setHex(0x573009);
-  const core = group(root);
-  ball(core, sunMaterial(), 0, 0, 0, 36);
-  for (let i = 0; i < 5; i++)
-    hoop(core, bright, 36.3, 0.34).rotation.set(0.8, i * 0.82, i * 0.92);
-  aura(root, 0, -9, 37, 100, 0xffb340, 0.32);
-  aura(root, 0, 0, -40, 152, 0xffac2d, 0.42);
+  const core = group(root, 0, 2, 8);
+  ball(core, sunMaterial(), 0, 0, 0, 35);
+  hoop(core, bright, 35.3, 0.54);
+  const ray = new T.MeshBasicMaterial({
+    color: 0xffeda1,
+    transparent: true,
+    blending: T.AdditiveBlending,
+    depthWrite: false,
+  });
+  for (const [x, y, len] of [
+    [0, 0, 12],
+    [-16, -6, 6],
+    [14, 8, 5],
+    [6, -16, 4],
+  ]) {
+    const z = Math.sqrt(35 * 35 - x * x - y * y) + 0.85;
+    const points = [];
+    for (let n = 0; n < 16; n++) {
+      const a = (tau * n) / 16,
+        l = n % 2 ? 0.095 * len : n % 4 ? 0.52 * len : len;
+      points.push(new T.Vector2(Math.cos(a) * l, Math.sin(a) * l));
+    }
+    mesh(core, new T.ShapeGeometry(new T.Shape(points)), ray, x, y, z);
+    aura(core, x, y, z + 0.5, len * 2.8, 0xff9b28, 0.86);
+  }
+  aura(core, 0, -22, 36, 60, 0xff9731, 0.25);
+  aura(root, 0, -23, -41, 136, 0xff8626, 0.4);
   if (!inside) {
     tube(root, gold, 0, -88, 0, 4, 39, "y", 2);
     for (const y of [-77, -86, -97, -101]) tube(root, bright, 0, y, 0, 7, 2);
     ball(root, bright, 0, -80, 0, 6);
+    tube(root, gold, 0, -99, 0, 14, 13, "y", 8);
+    for (const y of [-92, -100, -105]) tube(root, bright, 0, y, 0, 16, 2);
+    tube(root, bright, 0, -60, 0, 1.5, 53);
+    ball(root, bright, 0, -68, 0, 6);
   }
   const rings = [
-    [128, 1.34, 0.2, -0.19, 7],
-    [91, 0.41, 1.2, 0.16, 5.6],
-    [78, 1.0, 1.02, -0.24, 3.6],
-    [110, 1.36, -0.29, 0.18, 3.2],
-    [65, 0.86, -0.74, 0.32, 2.6],
+    [128, 1.277, 0.205, -0.19, 8],
+    [91, 0.79, 1.1, 0.16, 7.2],
+    [78, 0.94, 0.46, -0.24, 2.2],
+    [110, 1.14, -0.29, 0.18, 2.2],
+    [65, 0.78, -0.74, 0.32, 1.9],
   ].map(([r, tilt, angle, speed, w], i) => {
     const frame = group(root),
       band = group(frame);
@@ -135,7 +200,7 @@ export function instrument(scene, inside) {
         true,
       );
       mesh(band, face, scale).rotation.x = Math.PI / 2;
-      hoop(band, bright, r, 0.68, 0, 0, (s * w) / 2, 160);
+      hoop(band, bright, r, 0.87, 0, 0, (s * w) / 2, 160);
       hoop(band, gold, r - 0.9, 0.38, 0, 0, (s * w) / 2, 160);
     }
     for (let k = 0; k < 16; k++) {
@@ -155,14 +220,22 @@ export function instrument(scene, inside) {
     aura(satellite, 0, 1, 5, 17, 0xffc353, 0.52);
     batch(band);
     return (t) => {
-      frame.rotation.z = angle + speed * t * 0.32;
+      frame.rotation.z = angle + 0.16 * Math.sin(speed * t);
       band.rotation.z = t * speed + i * 1.8;
     };
   });
   let rim;
   if (inside) {
     // Elliptical housing, with its own physically rotating engraved bezel.
-    const carrier = group(scene, -40, 93, -260);
+    const carrier = group(scene, -21, 93, -260);
+    for (const x of [-333, 301]) {
+      const end = group(scene, x, -102, -220);
+      tube(end, gold, 0, -19, 0, 6, 19);
+      hoop(end, bright, 29, 2.3);
+      hoop(end, gold, 24, 1.1);
+      ball(end, bright, 0, 0, 0, 11);
+      aura(end, 0, 0, 12, 66, 0xffb253, 0.78);
+    }
     carrier.scale.y = 0.496;
     rim = group(carrier);
     const metal = scaleMaterial();
@@ -187,10 +260,20 @@ export function instrument(scene, inside) {
       );
     }
     // Leave the bottom of the arch behind the stage.
-    const cut = new T.Plane(new T.Vector3(0, 1, 0), 84);
+    const cut = new T.Plane(new T.Vector3(0, 1, 0), 110);
     batch(rim);
     rim.traverse((o) => {
-      if (o.material) o.material.clippingPlanes = [cut];
+      if (o.material) {
+        if (o.material.isShaderMaterial) {
+          o.material = new T.MeshPhongMaterial({
+            color: 0x995528,
+            specular: 0xffedce,
+            shininess: 42,
+            emissive: 0x774324,
+          });
+        }
+        o.material.clippingPlanes = [cut];
+      }
     });
   }
   return (t) => {

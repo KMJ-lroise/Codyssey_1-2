@@ -120,18 +120,39 @@ export function binding(parent, side) {
   const gold = new T.CanvasTexture(c);
   gold.colorSpace = T.SRGBColorSpace;
   gold.anisotropy = 8;
+  // Calculate a bevel from the same strokes, so its shadow never slides off the tooling.
+  const height = document.createElement("canvas");
+  height.width = w;
+  height.height = h;
+  const hctx = height.getContext("2d");
+  hctx.filter = "grayscale(1) contrast(1.6) blur(2px)";
+  hctx.drawImage(c, 0, 0);
+  const relief = new T.CanvasTexture(height);
+  relief.anisotropy = 8;
   const mat = new T.MeshPhongMaterial({
     map: gold,
     emissiveMap: gold,
-    emissive: 0xe69e45,
+    emissive: 0x845332,
     specularMap: gold,
     specular: 0xffdc87,
-    displacementMap: gold,
-    displacementScale: 1.13,
-    bumpMap: gold,
-    bumpScale: 0.9,
+    displacementMap: relief,
+    displacementScale: 1.45,
+    bumpMap: relief,
+    bumpScale: 3.1,
     side: T.DoubleSide,
   });
+  mat.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `
+    #include <map_fragment>
+    vec2 stepUV=vec2(${(3 / w).toFixed(6)},-0.00234);
+    float bevel=texture2D(map,vMapUv+stepUV).r-texture2D(map,vMapUv-stepUV).r;
+    diffuseColor.rgb=diffuseColor.rgb*(1.+.84*bevel)+vec3(.29,.17,.065)*max(0.,bevel);
+    `,
+    );
+  };
+  mat.customProgramCacheKey = () => "gilt" + w;
   const geo = new T.PlaneGeometry(1, 1, side ? 196 : 48, 196);
   const { uv, position } = geo.attributes;
   for (let i = 0; i < uv.count; i++) {

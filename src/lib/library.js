@@ -13,11 +13,7 @@ export function ribbon(scene, covers, refresh) {
     map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
-  const foil = pen.createLinearGradient(0, 0, 0, 224);
-  ["#ffdb82", "#2c1820", "#0c0b17", "#25131a", "#ffe5a6"].forEach((s, i) =>
-    foil.addColorStop(i / 4, s),
-  );
-  pen.fillStyle = foil;
+  pen.fillStyle = "#040407";
   pen.fillRect(0, 0, 3072, 224);
   let dead = false;
   for (let i = 0; i < count; i++) {
@@ -26,10 +22,10 @@ export function ribbon(scene, covers, refresh) {
       for (const y of [9, 201]) {
         pen.fillStyle = "#130b0d";
         pen.fillRect(x + j * 32 + 3, y - 2, 23, 18);
-        pen.fillStyle = "#ffe1a5";
+        pen.fillStyle = "#98754a";
         pen.fillRect(x + j * 32 + 5, y, 19, 13);
       }
-    pen.strokeStyle = "#ffca74";
+    pen.strokeStyle = "#211912";
     pen.strokeRect(x + 6, 29, 244, 166);
     const bg = pen.createRadialGradient(x + 110, 108, 5, x + 116, 106, 145);
     bg.addColorStop(0, ["#814631", "#4d426f", "#314575"][i % 3]);
@@ -119,23 +115,16 @@ export function ribbon(scene, covers, refresh) {
     })();
   const geo = new T.PlaneGeometry(1, 1, 240, 3),
     mat = new T.MeshBasicMaterial({ map, side: T.DoubleSide });
-  const shine = new T.MeshBasicMaterial({
-    color: 0xffb341,
-    transparent: true,
-    opacity: 0.14,
-    blending: T.AdditiveBlending,
-    side: T.DoubleSide,
-    depthWrite: false,
-  });
-  const fringe = geo.clone();
-  mesh(scene, fringe, shine).frustumCulled = false;
   const strip = mesh(scene, geo, mat);
   strip.frustumCulled = false;
   const { position, uv } = geo.attributes;
   const tracks = [-1, 1].flatMap((sign) =>
     [0.65, 3.5, 8].map((radius, k) => {
       const shape = new T.PlaneGeometry(1, 1, 240, 1);
+      const gleam = new T.BufferAttribute(new Float32Array(482 * 3), 3);
+      shape.setAttribute("color", gleam);
       const m = new T.MeshBasicMaterial({
+        vertexColors: true,
         color: k === 0 ? 0xffdc84 : 0xff9f31,
         side: T.DoubleSide,
         depthWrite: false,
@@ -143,7 +132,7 @@ export function ribbon(scene, covers, refresh) {
         blending: T.AdditiveBlending,
       });
       mesh(scene, shape, m).frustumCulled = false;
-      return { sign, radius, k, m, pos: shape.attributes.position };
+      return { sign, radius, k, m, gleam, pos: shape.attributes.position };
     }),
   );
   const points = [
@@ -191,8 +180,17 @@ export function ribbon(scene, covers, refresh) {
           );
         }
       }
-      for (const { sign, radius, k, m, pos } of tracks) {
+      for (const { sign, radius, k, m, gleam, pos } of tracks) {
         for (let j = 0; j <= 240; j++) {
+          const level =
+            0.025 +
+            0.82 *
+              Math.pow(
+                0.5 + 0.5 * Math.cos(j * 0.159 - t * 0.67 + sign * 0.71),
+                10,
+              );
+          gleam.setXYZ(j, level, level, level);
+          gleam.setXYZ(j + 241, level, level, level);
           const idx = sign > 0 ? j : 723 + j;
           for (let row = 0; row < 2; row++)
             pos.setXYZ(
@@ -202,20 +200,10 @@ export function ribbon(scene, covers, refresh) {
               position.getZ(idx) + 0.5,
             );
         }
+        gleam.needsUpdate = true;
         pos.needsUpdate = true;
         m.opacity = [0.86, 0.19, 0.06][k] * (0.83 + 0.17 * Math.sin(t * 1.4));
       }
-      const halo = fringe.attributes.position;
-      for (let i = 0; i < position.count; i++) {
-        halo.setXYZ(
-          i,
-          position.getX(i),
-          position.getY(i) + (uv.getY(i) - 0.5) * 6,
-          position.getZ(i) - 1,
-        );
-      }
-      shine.opacity = 0.12 + 0.05 * Math.cos(t * 1.25);
-      halo.needsUpdate = true;
       position.needsUpdate = true;
     },
   };

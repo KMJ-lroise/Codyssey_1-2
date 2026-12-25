@@ -7,7 +7,10 @@ export function optics(canvas, source, motion, mask) {
     canvas,
     w,
     h,
-    Math.min(2, Math.max(1.12, (canvas.clientWidth * devicePixelRatio) / w)),
+    Math.min(
+      3840 / w,
+      Math.max(1.28, (canvas.clientWidth * devicePixelRatio) / w),
+    ),
   );
   if (!view) return;
   const plate = new T.CanvasTexture(source),
@@ -30,34 +33,25 @@ export function optics(canvas, source, motion, mask) {
  const vec2 size=vec2(1586.,992.);
  vec2 uvAt(vec2 p){return vec2(p.x/size.x,1.-p.y/size.y);}
  vec3 sampleAt(vec2 p){return texture2D(plate,uvAt(p)).rgb;}
- float hash(vec2 p){return fract(sin(dot(p,vec2(83.32,13.72)))*4132.4);}
+ // Circular ripples projected onto the perspective of the floor.
+ vec2 ripple(vec2 p,vec2 origin,float offset,float t){
+   vec2 d=(p-origin)*vec2(1.,3.2);
+   float r=length(d);
+   float crest=sin(r*.085-1.45*t+offset);
+   return d/max(1.,r)*crest*vec2(.92,.39)*exp(-r*.0018)*smoothstep(0.,18.,r);
+ }
  void main(){
  float t=clock;
  vec2 p=coord*size,q=p;
  float x=abs((p.x-798.)/594.);
  float shore=max(632.,690.+68.*sqrt(max(0.,1.-x*x))-72.*smoothstep(.98,1.02,x));
  float wave=smoothstep(shore,shore+28.,p.y);
- float phase=.089*p.y+.68*sin(p.x*.012+t*.37);
- q+=wave*vec2(.83*sin(phase-t*.83)+.44*sin(.052*p.y+t*.52),.27*cos(phase+t*.54));
+ q+=wave*(ripple(p,vec2(790.,737.),0.,t)+ripple(p,vec2(251.,685.),1.8,t*.83)+ripple(p,vec2(1380.,672.),4.,t*.92));
  vec2 shift=texture2D(glass,uvAt(p)).rg*2.-1.;
  q.y-=dot(shift,vec2(sin(.72*t),cos(.72*t)))*5.2;
  vec3 color=sampleAt(q);
  vec2 off=vec2(.9,0.);
- color+=.19*(4.*color-sampleAt(q+off)-sampleAt(q-off)-sampleAt(q+off.yx)-sampleAt(q-off.yx));
- // A single sky spanning blue daylight, indigo twilight and night.
- float dusk=smoothstep(482.,1060.,p.x+40.*sin(.017*p.y));
- vec3 sky=mix(vec3(.23,.58,.98),vec3(.025,.052,.19),dusk);
- sky+=vec3(.11,.068,.18)*exp(-pow(abs((p.x-786.)*.009),2.));
- vec2 cell=floor(p/5.);
- float stars=step(.88,hash(cell))*(1.-smoothstep(.04,.23,length(fract(p/5.)-.5)));
- sky+=stars*.55;
- vec2 e=(p-vec2(753.,403.))/vec2(524.,260.);
- float r=length(e);
- float centre=1.-smoothstep(178.,268.,abs(p.x-815.));
- float blank=centre*(1.-smoothstep(272.,316.,p.y));
- vec3 nebula=vec3(.067,.085,.27)+stars*.54+vec3(.07,.025,.09)*sin(.03*p.x+.027*p.y);
- vec3 fill=mix(nebula,sky,smoothstep(.98,1.02,r));
- color=mix(color,fill,blank);
+ color+=.13*(4.*color-sampleAt(q+off)-sampleAt(q-off)-sampleAt(q+off.yx)-sampleAt(q-off.yx));
  gl_FragColor=vec4(color,1.);
  }`,
   });

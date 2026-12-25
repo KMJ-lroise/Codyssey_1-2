@@ -99,36 +99,39 @@ function volume(view) {
     aura(root, s * 46, -73, 0, 102, 0xffaa31, 0.17);
   }
   const motes = group(root);
-  const path = Array.from({ length: 361 }, (_, j) => {
-    const u = j / 360,
-      a = u * pi * 4.6,
-      r = 196 - 44 * u;
-    return new T.Vector3(
-      r * Math.cos(a),
-      -114 + 223 * u + 63 * Math.sin(a),
-      59 - 145 * u + 59 * Math.sin(a),
-    );
+  const spirals = [0, 1].map((strand) => {
+    const path = Array.from({ length: 361 }, (_, j) => {
+      const u = j / 360,
+        a = u * pi * 4.6 + strand * 0.48,
+        r = 196 - 44 * u + strand * 8;
+      return new T.Vector3(
+        r * Math.cos(a),
+        -114 + 223 * u + strand * 13 + 63 * Math.sin(a),
+        59 - 145 * u + 59 * Math.sin(a),
+      );
+    });
+    const orbit = new T.CatmullRomCurve3(path);
+    const trails = [
+      [0.45, 1],
+      [1.6, 0.3],
+      [4, 0.105],
+      [9, 0.044],
+    ].map(([r, alpha]) => {
+      const line = mesh(
+        motes,
+        new T.TubeGeometry(orbit, 360, r, 6, false),
+        new T.MeshBasicMaterial({
+          color: 0xffbf56,
+          transparent: true,
+          depthWrite: false,
+          blending: T.AdditiveBlending,
+        }),
+      );
+      return { line, alpha: alpha * (strand ? 0.68 : 1) };
+    });
+    const tip = aura(motes, 0, 0, 0, 37, 0xffc742, 0.93);
+    return { tip, trails, orbit, strand };
   });
-  const orbit = new T.CatmullRomCurve3(path);
-  const trails = [
-    [0.45, 1],
-    [1.6, 0.3],
-    [4, 0.105],
-    [9, 0.044],
-  ].map(([r, alpha]) => {
-    const line = mesh(
-      motes,
-      new T.TubeGeometry(orbit, 360, r, 6, false),
-      new T.MeshBasicMaterial({
-        color: 0xffbf56,
-        transparent: true,
-        depthWrite: false,
-        blending: T.AdditiveBlending,
-      }),
-    );
-    return { line, alpha };
-  });
-  const tip = aura(motes, 0, 0, 0, 37, 0xffc742, 0.93);
   for (const side of [-1, 1])
     for (let i = 0; i < 9; i++)
       aura(root, side * (10 + 16 * i), 84, -5 * i, 70, 0xffbe46, 0.29);
@@ -183,17 +186,20 @@ function volume(view) {
     for (const [pivot, s] of pivots) {
       pivot.rotation.y = s * (0.35 + 0.012 * Math.cos(t) + 1.08 * (1 - open));
     }
-    const f = (t % 8) / 5.8,
-      start = Math.floor(360 * Math.max(0, (f - 0.55) / 0.45)),
-      end = Math.floor(360 * Math.min(1, f / 0.72));
-    const pulse = Math.max(0, Math.min(1, f * 7, (1 - f) * 6));
-    for (const { line, alpha } of trails) {
-      line.geometry.setDrawRange(start * 36, Math.max(0, end - start) * 36);
-      line.material.opacity = pulse * alpha;
+    for (const { orbit, tip, trails, strand } of spirals) {
+      const phase = ((t + 8 - strand * 0.31) % 8) / 6.1;
+      const lead = 1 - Math.pow(1 - clamp(phase / 0.94), 1.32);
+      const pulse = ease(phase / 0.14) * ease((1 - phase) / 0.38);
+      const start = Math.floor(360 * ease((phase - 0.48) / 0.52));
+      const end = Math.ceil(360 * lead);
+      for (const { line, alpha } of trails) {
+        line.geometry.setDrawRange(start * 36, Math.max(0, end - start) * 36);
+        line.material.opacity = pulse * alpha;
+      }
+      tip.position.copy(orbit.getPointAt(lead));
+      tip.material.opacity = 0.89 * pulse * ease((0.94 - phase) / 0.36);
+      tip.scale.setScalar(13 + 22 * pulse);
     }
-    tip.position.copy(orbit.getPointAt(end / 360));
-    tip.material.opacity = pulse;
-
     motes.visible = open > 0.98;
     turn(enter ? t * 1.5 : time, open);
     floating.forEach(({ shape, bend }, i) => {

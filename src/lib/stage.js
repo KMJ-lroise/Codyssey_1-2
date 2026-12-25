@@ -126,7 +126,8 @@ export function stage(canvas, w, h, res = 1) {
         if (o.geometry) assets.add(o.geometry);
         if (o.material) {
           assets.add(o.material);
-          if (o.material.map) assets.add(o.material.map);
+          for (const tex of Object.values(o.material))
+            if (tex?.isTexture) assets.add(tex);
         }
       });
       assets.forEach((obj) => obj.dispose());
