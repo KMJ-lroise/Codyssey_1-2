@@ -43,7 +43,7 @@ function scaleMaterial() {
   return new T.MeshPhongMaterial({
     map,
     bumpMap: map,
-    bumpScale: 0.16,
+    bumpScale: 0.49,
     specularMap: map,
     side: T.DoubleSide,
     emissiveMap: map,
@@ -77,7 +77,7 @@ function sunMaterial() {
   c.height = 768;
   const b = c.getContext("2d"),
     g = b.createLinearGradient(0, 0, 0, 768);
-  ["#151634", "#403152", "#382039", "#a04717", "#ffb03b", "#ffefc3"].forEach(
+  ["#151634", "#674364", "#753d38", "#a04717", "#ffb03b", "#ffefc3"].forEach(
     (v, i) => g.addColorStop(i / 5, v),
   );
   b.fillStyle = g;
@@ -132,7 +132,7 @@ function sunMaterial() {
   return new T.MeshPhongMaterial({
     map,
     emissiveMap: map,
-    emissive: 0xffefd6,
+    emissive: 0xffefde,
     color: 0x544344,
     shininess: 80,
     specular: 0x70584d,
@@ -181,10 +181,10 @@ export function instrument(scene, inside) {
     ball(root, bright, 0, -68, 0, 6);
   }
   const rings = [
-    [128, 1.277, 0.205, -0.19, 8],
-    [91, 0.79, 1.1, 0.16, 7.2],
+    [128, 1.277, 0.205, -0.19, 10.8],
+    [91, 0.79, 1.1, 0.16, 6.3],
     [78, 0.94, 0.46, -0.24, 2.2],
-    [110, 1.14, -0.29, 0.18, 2.2],
+    [110, 1.14, -0.29, 0.18, 3.8],
     [65, 0.78, -0.74, 0.32, 1.9],
   ].map(([r, tilt, angle, speed, w], i) => {
     const frame = group(root),
@@ -200,7 +200,7 @@ export function instrument(scene, inside) {
         true,
       );
       mesh(band, face, scale).rotation.x = Math.PI / 2;
-      hoop(band, bright, r, 0.87, 0, 0, (s * w) / 2, 160);
+      hoop(band, bright, r, i < 2 ? 1.22 : 0.55, 0, 0, (s * w) / 2, 160);
       hoop(band, gold, r - 0.9, 0.38, 0, 0, (s * w) / 2, 160);
     }
     for (let k = 0; k < 16; k++) {
@@ -224,61 +224,71 @@ export function instrument(scene, inside) {
       band.rotation.z = t * speed + i * 1.8;
     };
   });
-  let rim;
+  const axis = new T.Vector3(0.56, -0.89, 0.12).normalize();
+  const rims = [];
   if (inside) {
     // Elliptical housing, with its own physically rotating engraved bezel.
-    const carrier = group(scene, -21, 93, -260);
-    for (const x of [-333, 301]) {
-      const end = group(scene, x, -102, -220);
+
+    for (const x of [-374, 365]) {
+      const end = group(scene, x, -129, -220);
       tube(end, gold, 0, -19, 0, 6, 19);
       hoop(end, bright, 29, 2.3);
       hoop(end, gold, 24, 1.1);
       ball(end, bright, 0, 0, 0, 11);
       aura(end, 0, 0, 12, 66, 0xffb253, 0.78);
     }
-    carrier.scale.y = 0.496;
-    rim = group(carrier);
-    const metal = scaleMaterial();
-    metal.map.wrapS = T.RepeatWrapping;
-    metal.map.repeat.x = 3;
-    const strip = new T.RingGeometry(512, 537, 384, 1);
-    const uv = strip.attributes.uv;
-    for (let j = 0; j < uv.count; j++)
-      uv.setXY(j, (j % 385) / 384, Math.floor(j / 385));
-    mesh(rim, strip, metal);
-    for (const r of [511, 515, 535, 539])
-      hoop(rim, r === 511 || r === 539 ? gold : bright, r, 2, 0, 0, 2, 384);
-    for (let i = 0; i < 48; i++) {
-      const a = (tau * i) / 48;
-      ball(
-        rim,
-        bright,
-        524 * Math.cos(a),
-        524 * Math.sin(a),
-        2,
-        i % 4 ? 1.7 : 4.6,
+    for (const outer of [true, false]) {
+      const carrier = group(scene, -4, 87, outer ? -280 : -250);
+      carrier.scale.set(outer ? 1.14 : 1.017, outer ? 0.607 : 0.554, 1);
+      const rim = group(carrier);
+      rims.push(rim);
+      const metal = scaleMaterial();
+      metal.map.wrapS = T.RepeatWrapping;
+      metal.map.repeat.x = 3;
+      const strip = new T.RingGeometry(
+        outer ? 516 : 519,
+        outer ? 534 : 531,
+        384,
+        1,
       );
-    }
-    // Leave the bottom of the arch behind the stage.
-    const cut = new T.Plane(new T.Vector3(0, 1, 0), 110);
-    batch(rim);
-    rim.traverse((o) => {
-      if (o.material) {
-        if (o.material.isShaderMaterial) {
-          o.material = new T.MeshPhongMaterial({
-            color: 0x995528,
-            specular: 0xffedce,
-            shininess: 42,
-            emissive: 0x774324,
-          });
-        }
-        o.material.clippingPlanes = [cut];
+      const uv = strip.attributes.uv;
+      for (let j = 0; j < uv.count; j++)
+        uv.setXY(j, (j % 385) / 384, Math.floor(j / 385));
+      mesh(rim, strip, metal);
+      for (const r of outer ? [515, 518, 532, 535] : [518, 521, 529, 532])
+        hoop(rim, r === 515 || r === 535 ? gold : bright, r, 2, 0, 0, 2, 384);
+      for (let i = 0; i < 48; i++) {
+        const a = (tau * i) / 48;
+        ball(
+          rim,
+          bright,
+          524 * Math.cos(a),
+          524 * Math.sin(a),
+          2,
+          i % 4 ? 1.7 : 4.6,
+        );
       }
-    });
+      // Leave the bottom of the arch behind the stage.
+      const cut = new T.Plane(new T.Vector3(0, 1, 0), 147);
+      batch(rim);
+      rim.traverse((o) => {
+        if (o.material) {
+          if (o.material.isShaderMaterial) {
+            o.material = new T.MeshPhongMaterial({
+              color: 0x995528,
+              specular: 0xffedce,
+              shininess: 42,
+              emissive: 0x774324,
+            });
+          }
+          o.material.clippingPlanes = [cut];
+        }
+      });
+    }
   }
   return (t) => {
-    core.rotation.z = t * 0.12;
+    core.quaternion.setFromAxisAngle(axis, t * 0.135);
     rings.forEach((fn) => fn(t));
-    if (rim) rim.rotation.z = -t * 0.067;
+    rims.forEach((rim, i) => (rim.rotation.z = t * (i ? 0.091 : -0.067)));
   };
 }

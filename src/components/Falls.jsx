@@ -31,14 +31,15 @@ const falls = [
     [500, 526, 542],
     [511, 528, 553],
     [533, 529, 560],
-    [568, 530, 562],
-    [609, 535, 556],
+    [562, 526, 561],
+    [575, 534, 550],
+    [602, 538, 550],
   ],
   [
     [454, 953, 969],
-    [464, 959, 977],
-    [493, 958, 978],
-    [502, 958, 977],
+    [464, 957, 983],
+    [493, 957, 985],
+    [502, 957, 985],
   ],
   [
     [517, 847, 868],
@@ -168,8 +169,34 @@ export default function Falls({ trip }) {
           patch(
             b,
             dark ? dark[2] : blank,
-            "M705 206 L770 193 Q840 143 925 185 L991 199 L986 279 L954 286 L934 341 L885 369 L817 367 L777 326 L745 297 L704 295Z",
+            "M705 206 L770 193 Q840 143 925 185 L991 199 L986 279 L965 282 L965 298 L935 309 L922 338 L888 353 L865 360 L830 359 L798 345 L770 319 L750 309 L714 303 L704 295Z",
           );
+        }
+        // Restore the back colonnade along its parapet, clear of the moving rings.
+        if (
+          ref.current.parentElement.querySelector(".brassOrbit")?.dataset
+            .model === "ready"
+        ) {
+          patch(
+            b,
+            source,
+            "M675 267 H716 V304 L753 313 L772 322 L800 345 L814 356 V389 H675Z M887 357 L923 338 L943 309 L963 299 V264 H1015 V390 H887Z",
+          );
+          for (const [x, y] of [
+            [698, 280],
+            [711, 296],
+            [747, 307],
+            [975, 279],
+            [998, 296],
+            [955, 307],
+          ]) {
+            const glow = b.createRadialGradient(x, y, 0, x, y, 14);
+            glow.addColorStop(0, "#fffad6");
+            glow.addColorStop(0.21, "#ffbd51ba");
+            glow.addColorStop(1, "#ffa03900");
+            b.fillStyle = glow;
+            b.fillRect(x - 14, y - 14, 28, 28);
+          }
         }
         function plateLayer(clean) {
           b.drawImage(source, 0, 0);

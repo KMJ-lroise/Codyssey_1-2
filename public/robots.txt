@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://reframe-sky-archive.littlealbatross16.chatgpt.site/sitemap.xml

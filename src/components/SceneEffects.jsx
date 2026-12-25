@@ -151,6 +151,27 @@ export function Observatory({ motion }) {
         <i />
       </div>
       <div className="pillars" />
+      {[
+        [9, 49],
+        [18.6, 43],
+        [14, 54],
+        [22, 56],
+        [80, 47],
+        [86.5, 40],
+        [91, 51],
+        [84, 58],
+      ].map(([x, y], i) => (
+        <i
+          key={x}
+          className="gemSpark"
+          style={{
+            left: x + "%",
+            top: y + "%",
+            animationDuration: 3.4 + i * 0.41 + "s",
+            animationDelay: -i * 1.24 + "s",
+          }}
+        />
+      ))}
     </>
   );
 }

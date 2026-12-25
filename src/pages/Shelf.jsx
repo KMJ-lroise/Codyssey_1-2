@@ -221,7 +221,15 @@ export default function Shelf({
           ← {location.state.day} 캘린더
         </Link>
       )}
-      {location.state?.saved && <Notice text="저장했습니다." />}
+      {location.state?.saved && (
+        <Notice
+          text={
+            db
+              ? "계정에 저장했습니다."
+              : "이 브라우저에만 저장했습니다. 로그인 후 마이페이지에서 계정에 복사할 수 있어요."
+          }
+        />
+      )}
       <div className="feature">
         <button
           className={"cover " + kind}

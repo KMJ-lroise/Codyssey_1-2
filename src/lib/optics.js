@@ -9,7 +9,7 @@ export function optics(canvas, source, motion, mask) {
     h,
     Math.min(
       3840 / w,
-      Math.max(1.28, (canvas.clientWidth * devicePixelRatio) / w),
+      Math.max(1.52, (canvas.clientWidth * devicePixelRatio) / w),
     ),
   );
   if (!view) return;
@@ -38,20 +38,23 @@ export function optics(canvas, source, motion, mask) {
    vec2 d=(p-origin)*vec2(1.,3.2);
    float r=length(d);
    float crest=sin(r*.085-1.45*t+offset);
-   return d/max(1.,r)*crest*vec2(.92,.39)*exp(-r*.0018)*smoothstep(0.,18.,r);
+   return d/max(1.,r)*crest*vec2(2.25,1.8)*exp(-r*.00095)*smoothstep(0.,18.,r);
  }
  void main(){
  float t=clock;
  vec2 p=coord*size,q=p;
  float x=abs((p.x-798.)/594.);
  float shore=max(632.,690.+68.*sqrt(max(0.,1.-x*x))-72.*smoothstep(.98,1.02,x));
- float wave=smoothstep(shore,shore+28.,p.y);
+ float wave=smoothstep(shore,shore+13.,p.y);
  q+=wave*(ripple(p,vec2(790.,737.),0.,t)+ripple(p,vec2(251.,685.),1.8,t*.83)+ripple(p,vec2(1380.,672.),4.,t*.92));
- vec2 shift=texture2D(glass,uvAt(p)).rg*2.-1.;
+ vec2 shift=texture2D(glass,uvAt(q)).rg*2.-1.;
  q.y-=dot(shift,vec2(sin(.72*t),cos(.72*t)))*5.2;
  vec3 color=sampleAt(q);
  vec2 off=vec2(.9,0.);
- color+=.13*(4.*color-sampleAt(q+off)-sampleAt(q-off)-sampleAt(q+off.yx)-sampleAt(q-off.yx));
+ color+=.21*(4.*color-sampleAt(q+off)-sampleAt(q-off)-sampleAt(q+off.yx)-sampleAt(q-off.yx));
+ float d=length((p-vec2(780.,745.))*vec2(1.,3.2));
+ float crest=sin(.085*d-1.45*t);
+ color+=wave*(.042*crest+.088*pow(max(0.,crest),14.))*vec3(.69,.83,1.);
  gl_FragColor=vec4(color,1.);
  }`,
   });

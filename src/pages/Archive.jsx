@@ -1,3 +1,4 @@
+import LocalRecords from "../components/LocalRecords";
 import { Account } from "../hooks/useAccount";
 import { useContext } from "react";
 import { Navigate } from "react-router-dom";
@@ -33,13 +34,13 @@ function Login({ joining, join }) {
     wait(true);
     say("");
     try {
-      const address = email.trim();
+      const address = email.trim().toLowerCase();
       const { error } = check
         ? await confirmMail(address, code)
         : await db.auth.signInWithOtp({
             email: address,
             options: {
-              shouldCreateUser: true,
+              shouldCreateUser: false,
               emailRedirectTo: location.origin + "/",
             },
           });
@@ -55,7 +56,14 @@ function Login({ joining, join }) {
                 : "새 메일 요청이 제한됐어요. 잠시 기다려 주세요.",
             );
           }
-        } else if (error.code === "invalid_proof")
+        } else if (
+          !check &&
+          (error.code === "otp_disabled" || error.status === 500)
+        )
+          say(
+            "가입 당시 인증한 이메일을 확인하세요. 신규 가입은 초대 링크에서 진행해 주세요.",
+          );
+        else if (error.code === "invalid_proof")
           say("이 사이트의 인증 메일에서 링크 주소 전체를 복사해 주세요.");
         else if (error.code === "different_email")
           say(
@@ -98,7 +106,7 @@ function Login({ joining, join }) {
           이메일 인증으로 로그인 · 비밀번호 찾기
         </button>
         <p>
-          <a href="?demo=1#/reviews">계정 없이 체험하기 →</a>
+          <a href="?demo=1#/reviews">이 브라우저에만 저장하는 체험 모드 →</a>
         </p>
       </>
     );
@@ -141,8 +149,15 @@ function Login({ joining, join }) {
           </form>
         </>
       )}
-      <p>링크는 한 번만 사용할 수 있어요.</p>
-      {db ? (
+      {!joining && (
+        <p>
+          가입할 때 인증한 이메일 주소를 입력하세요. 변경한 아이디로는 비밀번호
+          로그인을 이용하세요. 링크는 한 번만 쓸 수 있어요.
+        </p>
+      )}
+      {joining ? (
+        <p role="status">{msg}</p>
+      ) : db ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -354,6 +369,7 @@ export default function Archive() {
             )}
             {db && (
               <>
+                <LocalRecords key={user.id + "-local"} uid={user.id} />
                 <AccountCheck key={user.id} uid={user.id} />
                 <Shared />
               </>

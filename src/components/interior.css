@@ -1008,3 +1008,40 @@ svg.instrument {
   filter: var(--filter, none);
   animation: none;
 }
+.gemSpark {
+  position: absolute;
+  pointer-events: none;
+  width: 7%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    white 1%,
+    #fff1bcb0 5%,
+    #f8caff77 17%,
+    #78dcff33 42%,
+    transparent 70%
+  );
+  opacity: 0.55;
+  transform: translate(-50%, -50%);
+  mix-blend-mode: screen;
+}
+.motion .gemSpark {
+  animation: glimmerGem ease-in-out infinite;
+}
+@keyframes glimmerGem {
+  0%,
+  62%,
+  100% {
+    opacity: 0.1;
+    scale: 0.68;
+  }
+  23%,
+  78% {
+    opacity: 0.94;
+    scale: 1.16;
+  }
+  43% {
+    opacity: 0.26;
+    scale: 0.87;
+  }
+}
