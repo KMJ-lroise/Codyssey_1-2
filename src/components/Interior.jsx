@@ -3,9 +3,10 @@ import { detail } from "../lib/detail";
 import { useEffect } from "react";
 import { useState } from "react";
 import { useMedia } from "./Fields";
+import { Screen, Observatory } from "./SceneEffects";
 import Pages from "./Pages";
 import { useContext, useRef } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { Settings } from "../hooks/useSettings";
 import { stops } from "../lib/map";
 import "./interior.css";
@@ -34,24 +35,36 @@ function Gem({ item, slot, selected, visit }) {
         if (e.key === "Enter") visit();
       }}
     >
-      <clipPath id={"gem" + slot}>
-        <polygon points={points} />
-      </clipPath>
-      <image
-        style={{ pointerEvents: "visiblePainted", cursor: "pointer" }}
-        href={url}
-        x={x}
-        y={y}
-        width={width}
-        height={height}
-        preserveAspectRatio="xMidYMid slice"
-        opacity={selected ? 1 : 0.88}
-        clipPath={"url(#gem" + slot + ")"}
-        onError={() => fail(url)}
+      <g data-slot={slot}>
+        <clipPath id={"gem" + slot}>
+          <polygon points={points} />
+        </clipPath>
+        <image
+          style={{ pointerEvents: "none" }}
+          href={url}
+          x={x}
+          y={y}
+          width={width}
+          height={height}
+          preserveAspectRatio="xMidYMid slice"
+          opacity={selected ? 1 : 0.88}
+          clipPath={"url(#gem" + slot + ")"}
+          onError={() => fail(url)}
+        />
+        {selected && (
+          <polygon
+            points={points}
+            fill="none"
+            stroke="#fff5c4"
+            strokeWidth="3"
+          />
+        )}
+      </g>
+      <polygon
+        points={points}
+        fill="transparent"
+        style={{ pointerEvents: "all", cursor: "pointer" }}
       />
-      {selected && (
-        <polygon points={points} fill="none" stroke="#fff5c4" strokeWidth="3" />
-      )}
     </g>
   );
 }
@@ -66,6 +79,7 @@ export default function Interior({ place, signed, works, publicOwner }) {
     work = index === 1 && works[slide % works.length];
   const still = useRef(null);
   useEffect(() => {
+    if (index === 1) return;
     let alive = true,
       stop;
     const img = preloadRoom(index);
@@ -80,10 +94,13 @@ export default function Interior({ place, signed, works, publicOwner }) {
       stop?.();
     };
   }, [index]);
+  const path = useLocation().pathname;
+  const list = path + "?view=list",
+    create = path + "/new";
+  const title = index === 0 ? "감상 기록" : index === 2 ? "영상 기록" : "작품";
+  const covers = works.filter((w) => w.cover).map((w) => w.cover);
   function open() {
-    const panel = stage.current.nextElementSibling;
-    panel.focus({ preventScroll: true });
-    panel.scrollIntoView({ behavior: motion ? "smooth" : "instant" });
+    navigate(list);
   }
   return (
     <section
@@ -91,14 +108,33 @@ export default function Interior({ place, signed, works, publicOwner }) {
       className={"interior " + place.path.slice(1)}
       aria-label={place.place}
     >
-      <canvas className="roomDetail" aria-hidden="true" ref={still} />
-      {index === 0 && <Pages motion={motion} />}
-      {index === 1 && (
-        <div className="skySilk" aria-hidden="true">
-          <i />
-          <i />
-        </div>
-      )}
+      <div className="scenery">
+        <canvas className="roomDetail" aria-hidden="true" ref={still} />
+        {index === 0 && <Pages motion={motion} covers={covers} />}
+        {index === 2 && <Screen motion={motion} covers={covers} />}
+        {index === 1 && <Observatory motion={motion} />}
+        {index !== 1 && (
+          <>
+            <Link
+              className="hot writeHot"
+              to={create}
+              aria-label={title + " 작성"}
+            >
+              <span>{title} 작성</span>
+            </Link>
+            <Link
+              className="hot listHot"
+              to={list}
+              aria-label={title + " 목록"}
+            >
+              <span>{title} 목록</span>
+            </Link>
+          </>
+        )}
+      </div>
+      <Link className="roomBack" to="/">
+        ← 하늘섬
+      </Link>
       <div className="embers" aria-hidden="true">
         {Array.from({ length: 43 }, (_, i) => (
           <i
@@ -112,15 +148,18 @@ export default function Interior({ place, signed, works, publicOwner }) {
           />
         ))}
       </div>
-      <button
-        className="portal"
-        onClick={open}
-        aria-label={place.name + " 열기"}
-      />
+      {index === 1 && (
+        <button
+          className="portal"
+          onClick={open}
+          aria-label={place.name + " 열기"}
+        />
+      )}
       {work && (
         <>
           <svg
             className="facets"
+            preserveAspectRatio="none"
             viewBox="0 0 1586 992"
             aria-label="작품별 크리스털"
           >
@@ -161,30 +200,26 @@ export default function Interior({ place, signed, works, publicOwner }) {
           </div>
         </>
       )}
-      <div hidden={!!work} className="roomTitle">
-        <span>
-          {
-            [
-              "THE ENCHANTED LIBRARY",
-              "THE AURORA OBSERVATORY",
-              "THE DEEP SEA CINEMA",
-            ][index]
-          }
-        </span>
-        <h1>{["마법 도서관", "천문대", "수중 영화관"][index]}</h1>
-        <div>
-          <Link to={stops[(index + 2) % 3].path} aria-label="이전 공간">
-            ←
-          </Link>
-          <button onClick={open}>
-            {publicOwner ? "공개 작품" : place.name}
-            {signed ? " 보기" : " 로그인"}　↓
-          </button>
-          <Link to={stops[(index + 1) % 3].path} aria-label="다음 공간">
-            →
-          </Link>
+      {!work && (
+        <div className="roomTitle">
+          <div>
+            <Link to={stops[(index + 2) % 3].path} aria-label="이전 공간">
+              ←
+            </Link>
+            {index !== 1 && (
+              <Link className="pathButton" to={create}>
+                ＋ {title} 쓰기
+              </Link>
+            )}
+            <button onClick={open}>
+              {publicOwner ? "공개 작품" : title} 목록
+            </button>
+            <Link to={stops[(index + 1) % 3].path} aria-label="다음 공간">
+              →
+            </Link>
+          </div>
         </div>
-      </div>
+      )}
     </section>
   );
 }

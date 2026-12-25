@@ -8,7 +8,7 @@ import { useMailLimit } from "../hooks/useMailLimit";
 import EmailProof from "../components/EmailProof";
 import { confirmMail } from "../lib/store";
 import { useState, useEffect, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useLocation, useParams, Link } from "react-router-dom";
 import { db } from "../lib/store";
 import { Cover, Notice, Field } from "../components/Fields";
 import Player, { TimeText, formatTime, parseVideo } from "../components/Player";
@@ -624,7 +624,7 @@ function PublicNavigation({ artist, wanted }) {
   const base = "/portfolio/" + artist;
   return (
     <div className="bar links">
-      <Link to={base}>← 전체 목록</Link>
+      <Link to={base + "?view=list"}>← 전체 목록</Link>
       <Remote
         refresh
         query={() =>
@@ -733,6 +733,7 @@ function SharedWork({ id, body, artist }) {
   );
 }
 export function Shared({ artist, wanted }) {
+  const listing = useLocation().search === "?view=list";
   const { user } = useContext(Account);
   if (user === undefined) return <Notice text="접속 확인 중…" />;
   return (
@@ -750,60 +751,63 @@ export function Shared({ artist, wanted }) {
         )
       }
     >
-      {(rows) => (
-        <>
-          {artist && !wanted && (
-            <Interior
-              place={stops[1]}
-              signed
-              works={rows.map((r) => ({ ...r.body, id: r.id }))}
-              publicOwner={artist}
-            />
-          )}
-          <div
-            className={artist && !wanted ? "paper" : "sharedContent"}
-            tabIndex={-1}
-          >
-            {artist && !wanted && (
-              <div className="bar links">
-                <Link to="/">하늘섬</Link>
-                <Link to={user ? "/profile" : "/login"}>
-                  {user ? "마이페이지" : "로그인"}
-                </Link>
-              </div>
-            )}
-            {artist && !wanted ? (
-              <CollectionHeading
-                kind="portfolio"
-                title="공개 작품"
-                count={rows.length}
-                total={rows.length}
-              />
-            ) : !artist ? (
-              <h1>공동 작업 · {rows.length}</h1>
-            ) : null}
-            {!rows.length && <Notice text="열람 가능한 작품이 없습니다." />}
-            {artist && !wanted ? (
-              <div className="shelf portfolio">
-                {rows.map(({ id, body }) => (
-                  <Tile
-                    key={id}
-                    item={body}
-                    to={"/portfolio/" + artist + "/" + id}
-                  />
-                ))}
-              </div>
-            ) : (
-              <>
-                {artist && <PublicNavigation artist={artist} wanted={wanted} />}
-                {rows.map((row) => (
-                  <SharedWork key={row.id} {...row} artist={artist} />
-                ))}
-              </>
-            )}
-          </div>
-        </>
-      )}
+      {(rows) =>
+        artist && !wanted && !listing ? (
+          <Interior
+            place={stops[1]}
+            signed
+            works={rows.map((r) => ({ ...r.body, id: r.id }))}
+            publicOwner={artist}
+          />
+        ) : (
+          <>
+            <div
+              className={artist && !wanted ? "paper" : "sharedContent"}
+              tabIndex={-1}
+            >
+              {artist && !wanted && (
+                <div className="bar links">
+                  <Link to="/">하늘섬</Link>
+                  <Link to={user ? "/profile" : "/login"}>
+                    {user ? "마이페이지" : "로그인"}
+                  </Link>
+                </div>
+              )}
+              {artist && !wanted ? (
+                <CollectionHeading
+                  kind="portfolio"
+                  title="공개 작품"
+                  count={rows.length}
+                  total={rows.length}
+                />
+              ) : !artist ? (
+                <h1>공동 작업 · {rows.length}</h1>
+              ) : null}
+              {!rows.length && <Notice text="열람 가능한 작품이 없습니다." />}
+              {artist && !wanted ? (
+                <div className="shelf portfolio">
+                  {rows.map(({ id, body }) => (
+                    <Tile
+                      key={id}
+                      item={body}
+                      to={"/portfolio/" + artist + "/" + id}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <>
+                  {artist && (
+                    <PublicNavigation artist={artist} wanted={wanted} />
+                  )}
+                  {rows.map((row) => (
+                    <SharedWork key={row.id} {...row} artist={artist} />
+                  ))}
+                </>
+              )}
+            </div>
+          </>
+        )
+      }
     </Remote>
   );
 }

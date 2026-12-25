@@ -37,8 +37,47 @@ function patch(ctx, plate, path) {
   ctx.drawImage(plate, 0, 0);
   ctx.restore();
 }
+let cachedNight;
+function prepareNight(images) {
+  if (!cachedNight)
+    cachedNight = (async () => {
+      await Promise.all(images.map((img) => img.decode()));
+      try {
+        if (!window.OffscreenCanvas) throw Error();
+        const bitmaps = await Promise.all(
+          images.map((img) => createImageBitmap(img)),
+        );
+        const worker = new Worker(
+          new URL("../lib/night.worker.js", import.meta.url),
+          { type: "module" },
+        );
+        try {
+          return await new Promise((resolve, reject) => {
+            worker.onmessage = (e) => resolve(e.data);
+            worker.onerror = reject;
+            worker.postMessage(bitmaps, bitmaps);
+          });
+        } finally {
+          worker.terminate();
+        }
+      } catch {
+        return images.map((img) => {
+          const c = sheet();
+          illuminate(c, img);
+          return c;
+        });
+      }
+    })().catch((error) => {
+      cachedNight = null;
+      throw error;
+    });
+  return cachedNight;
+}
 export default function Falls({ trip }) {
+  const engine = useRef(null);
+  useEffect(() => () => engine.current?.dispose(), []);
   const began = useRef(performance.now());
+  const fade = useRef(null);
   const backdrop = useRef(null),
     still = useRef(null),
     ref = useRef(null),
@@ -54,20 +93,21 @@ export default function Falls({ trip }) {
       stop,
       frame,
       dead = false;
-    Promise.all([base.decode(), plate.decode()])
-      .then(() => {
+    const night = sky === "밤";
+    if (!night && window.OffscreenCanvas)
+      prepareNight([base, plate, skyImage]).catch(() => {});
+    Promise.all([
+      base.decode(),
+      plate.decode(),
+      night ? prepareNight([base, plate, skyImage]) : null,
+    ])
+      .then(([, , dark]) => {
         if (dead) return;
         const ctx = el.getContext("2d"),
           bg = sheet(),
           b = bg.getContext("2d");
-        let source = base;
-        if (sky === "밤") {
-          source = sheet();
-          illuminate(source, base);
-          const dark = sheet();
-          illuminate(dark, plate);
-          plateLayer(dark);
-        } else plateLayer(plate);
+        const source = dark ? dark[0] : base;
+        plateLayer(dark ? dark[1] : plate);
         function plateLayer(clean) {
           b.drawImage(source, 0, 0);
           patch(
@@ -98,11 +138,7 @@ export default function Falls({ trip }) {
             );
             skyLayer.filter = "none";
             skyLayer.globalCompositeOperation = "source-in";
-            if (sky === "밤") {
-              const dark = sheet();
-              illuminate(dark, skyImage);
-              skyLayer.drawImage(dark, 0, 0);
-            } else skyLayer.drawImage(skyImage, 0, 0);
+            skyLayer.drawImage(dark ? dark[2] : skyImage, 0, 0);
             skyLayer.restore();
           })
           .catch(() => {});
@@ -115,6 +151,14 @@ export default function Falls({ trip }) {
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = "high";
         const fixed = still.current;
+        if (motion && el.dataset.ready) {
+          const veil = fade.current;
+          veil.getContext("2d").drawImage(fixed, 0, 0, 1536, 1024);
+          veil.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 1150,
+            easing: "ease-in-out",
+          });
+        }
         fixed.width = 1536;
         fixed.height = 1024;
         fixed.getContext("2d").drawImage(bg, 0, 0);
@@ -124,7 +168,7 @@ export default function Falls({ trip }) {
         if (!motion) return;
 
         const flow = waterfall(source, falls);
-        model = express();
+        model = engine.current ??= express();
         function render(now) {
           if (dead) return;
           frame = requestAnimationFrame(render);
@@ -139,13 +183,20 @@ export default function Falls({ trip }) {
     return () => {
       dead = true;
       stop?.();
-      model?.dispose();
+
       cancelAnimationFrame(frame);
     };
   }, [motion, sky === "밤"]);
   return (
     <>
       <canvas ref={still} className="atmos still" aria-hidden="true" />
+      <canvas
+        className="atmos still fadeSky"
+        width="1536"
+        height="1024"
+        ref={fade}
+        aria-hidden="true"
+      />
       <canvas
         className="atmos living"
         ref={ref}
@@ -164,7 +215,10 @@ export default function Falls({ trip }) {
       <div
         className="projector"
         style={{ backgroundImage: "url(" + projector + ")" }}
-      />
+      >
+        <i />
+        <i />
+      </div>
     </>
   );
 }

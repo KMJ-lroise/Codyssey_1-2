@@ -220,7 +220,7 @@ function Login({ joining, join }) {
     </>
   );
 }
-function Records({ uid, path, showcase }) {
+function Records({ uid, path }) {
   const { id } = useParams(),
     kind = path.split("/")[1],
     portfolio = kind === "portfolio";
@@ -230,9 +230,7 @@ function Records({ uid, path, showcase }) {
     uid,
     edit ? id : null,
   );
-  useEffect(() => {
-    if (portfolio && rows) showcase(rows.filter((r) => r.featured));
-  }, [rows, portfolio, showcase]);
+
   if (loading) return <Notice text="기록을 불러오는 중…" />;
   if (error) return <Notice error={error} retry={reload} />;
   if (kind === "calendar") return <Calendar rows={rows} />;
@@ -247,6 +245,27 @@ function Records({ uid, path, showcase }) {
       rows={portfolio ? rows.filter((r) => r.featured) : rows}
       portfolio={portfolio}
     />
+  );
+}
+function Room({ place, uid }) {
+  const kind = place.path.slice(1);
+  const { rows, error, reload } = useRecords(
+    kind === "portfolio" ? null : kind,
+    uid,
+  );
+  return (
+    <>
+      <Interior
+        place={place}
+        signed
+        works={
+          kind === "portfolio"
+            ? rows?.filter((r) => r.featured) || []
+            : rows || []
+        }
+      />
+      {error && <Notice error={error} retry={reload} />}
+    </>
   );
 }
 export default function Archive() {
@@ -269,18 +288,26 @@ export default function Archive() {
       live = false;
     };
   }, [user?.id, joining]);
-  const [works, showcase] = useState([]);
+  const listing = useLocation().search === "?view=list";
   const page = path.split("/")[1];
   const place = stops.find((s) => s.path === path);
   if (path === "/portfolio" && publicArtist && user === null)
     return <Navigate replace to={"/portfolio/" + publicArtist} />;
+  if (place && !listing)
+    return (
+      <main className="archive gallery">
+        {user ? (
+          <Room place={place} uid={user.id} key={user.id} />
+        ) : (
+          <Interior place={place} signed={false} works={[]} />
+        )}
+      </main>
+    );
   return (
-    <main className={place ? "archive gallery" : "archive"}>
-      {place && (
-        <Interior place={place} signed={!!user} works={user ? works : []} />
-      )}
+    <main className="archive">
       <div className="paper" tabIndex={-1}>
         <div className="bar links">
+          <Link to="/">← 하늘섬</Link>
           {stops.map((s) => (
             <Link key={s.path} to={s.path}>
               {s.name}
@@ -344,12 +371,7 @@ export default function Archive() {
             )}
           </>
         ) : (
-          <Records
-            showcase={showcase}
-            key={user.id}
-            uid={user.id}
-            path={path}
-          />
+          <Records key={user.id} uid={user.id} path={path} />
         )}
       </div>
     </main>

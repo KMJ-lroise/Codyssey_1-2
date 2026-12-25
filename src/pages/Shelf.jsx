@@ -32,7 +32,10 @@ export default function Shelf({
   };
   const filter = location.state?.filter || defaults;
   const set = (next) =>
-    nav(location.pathname, { replace: true, state: { filter: next } });
+    nav(location.pathname + "?view=list", {
+      replace: true,
+      state: { filter: next },
+    });
   const [opened, open] = useState(false),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
@@ -93,7 +96,10 @@ export default function Shelf({
     try {
       const clean = await store.remove(item.id, uid, withFiles);
       clearDrafts(uid, item.id);
-      nav(base, { replace: true, state: { cleanupFailed: !clean } });
+      nav(base + "?view=list", {
+        replace: true,
+        state: { cleanupFailed: !clean },
+      });
     } catch {
       warn("삭제하지 못했습니다. 다시 시도해 주세요.");
       wait(false);
@@ -205,7 +211,7 @@ export default function Shelf({
     return (
       <>
         <Notice text="작품을 찾을 수 없습니다." />
-        <Link to={base}>전체 목록</Link>
+        <Link to={base + "?view=list"}>전체 목록</Link>
       </>
     );
   return (
@@ -259,7 +265,7 @@ export default function Shelf({
         <p>
           {index + 1} / {list.length}
         </p>
-        <Link to={base} state={{ filter, focus: item.id }}>
+        <Link to={base + "?view=list"} state={{ filter, focus: item.id }}>
           전체 목록
         </Link>
         <button onClick={() => open(!opened)}>

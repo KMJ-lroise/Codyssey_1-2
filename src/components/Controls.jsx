@@ -2,7 +2,7 @@ import { publicArtist } from "../lib/store";
 import { Account } from "../hooks/useAccount";
 import { useContext } from "react";
 import { Settings } from "../hooks/useSettings";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { extras, stops } from "../lib/map";
 const symbols = {
   자동: "M12 5v7l5 3 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0",
@@ -30,6 +30,7 @@ function Icon({ name }) {
   );
 }
 export default function Controls() {
+  const onMap = useLocation().pathname === "/";
   const s = useContext(Settings),
     { user, admin } = useContext(Account);
   return (
@@ -92,7 +93,26 @@ export default function Controls() {
               <Link
                 key={path}
                 to={path}
-                onClick={(e) => (e.target.closest("details").open = false)}
+                onClick={(e) => {
+                  e.target.closest("details").open = false;
+                  if (
+                    !onMap ||
+                    !s.motion ||
+                    e.metaKey ||
+                    e.ctrlKey ||
+                    e.shiftKey ||
+                    e.altKey
+                  )
+                    return;
+                  const i = stops.findIndex((stop) => stop.path === path);
+                  const target =
+                    i >= 0 &&
+                    document.querySelectorAll(".world .target")[i * 2];
+                  if (target) {
+                    e.preventDefault();
+                    target.click();
+                  }
+                }}
               >
                 {name}
               </Link>

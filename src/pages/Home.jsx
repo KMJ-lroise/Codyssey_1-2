@@ -41,14 +41,17 @@ export default function Home({ motion }) {
   const nav = useNavigate(),
     [trip, enter] = useState(null);
   const finish = useCallback(() => nav(stops[trip].path), [trip, nav]);
+  useEffect(() => {
+    if (!motion && trip !== null) finish();
+  }, [motion, trip, finish]);
   function travel(e) {
     const a = e.target.closest("a");
     if (!motion || !a || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const index = stops.findIndex((s) => a.href.endsWith(s.path));
-    if (index < 0 || sessionStorage["seen" + index]) return;
+    if (index < 0) return;
     preloadRoom(index);
     e.preventDefault();
-    sessionStorage["seen" + index] = "yes";
+
     setStop(index);
     setZoom(1.65);
     enter(index);

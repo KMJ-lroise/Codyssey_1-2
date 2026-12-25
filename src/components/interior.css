@@ -689,3 +689,312 @@ svg.instrument {
 .journey.scene0 button {
   z-index: 2;
 }
+.fadeSky {
+  opacity: 0;
+}
+.motion .still,
+.motion .living {
+  transition: filter 1.15s;
+}
+.world:after,
+.world:before {
+  opacity: 0;
+  transition: opacity 1.15s;
+}
+.world:after {
+  background: linear-gradient(#35baff99, #fff4bd55);
+}
+.world:before {
+  background: linear-gradient(#a34375aa, #ff8733cf, #96375b88);
+  mix-blend-mode: overlay;
+  z-index: 1;
+}
+[data-sky="낮"] .world:after,
+[data-sky="노을"] .world:before {
+  opacity: 1;
+}
+.visiting2 .projector i {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  animation: spool 1.25s linear infinite;
+}
+.visiting2 .projector i:first-child {
+  clip-path: ellipse(14% 15% at 40.4% 30.3%);
+  transform-origin: 40.4% 30.3%;
+}
+.visiting2 .projector i:last-child {
+  clip-path: ellipse(17.4% 18% at 71.8% 21.5%);
+  transform-origin: 71.8% 21.5%;
+}
+@keyframes spool {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.archive.gallery:has(.interior) {
+  padding: 0;
+  min-height: 0;
+}
+.archive.gallery .interior {
+  margin: 0;
+  min-height: 0;
+  height: calc(100svh - 90px);
+  container-type: size;
+  background-size: cover;
+  isolation: isolate;
+}
+.scenery,
+.interior.portfolio .facets {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.interior .scenery .roomDetail,
+.portfolio .roomDetail {
+  object-fit: fill;
+}
+.interior .scenery {
+  background-size: 100% 100%;
+  background-position: center;
+  isolation: isolate;
+}
+.scenery:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(transparent 82%, #020613a6);
+}
+.interior .scenery .magicBook {
+  width: 134%;
+  height: auto;
+  left: 30%;
+  top: 65%;
+}
+.interior .hot {
+  position: absolute;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 45%;
+  z-index: 2;
+}
+.interior .hot span {
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+  transform: translateY(8px);
+  padding: 0.55rem 1rem;
+  background: #081121db;
+  border: 1px solid #fff3bb99;
+  border-radius: 2rem;
+  white-space: nowrap;
+}
+.hot:hover span,
+.hot:focus-visible span {
+  opacity: 1;
+  transform: none;
+}
+.reviews .writeHot {
+  left: 11%;
+  top: 45%;
+  width: 37%;
+  height: 39%;
+}
+.reviews .listHot {
+  left: 48%;
+  top: 25%;
+  width: 48%;
+  height: 34%;
+  transform: rotate(-12deg);
+}
+.projects .listHot {
+  left: 6%;
+  top: 30%;
+  width: 24%;
+  height: 36%;
+  border-radius: 4%;
+}
+.projects .writeHot {
+  left: 73%;
+  top: 14%;
+  width: 25%;
+  height: 70%;
+}
+.archive .interior .roomBack,
+.archive .interior .pathButton {
+  padding: 10px 17px;
+  border: 1px solid #f9e7ae87;
+  border-radius: 28px;
+  background: #091123bf;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.archive .interior .roomBack {
+  position: absolute;
+  left: 2%;
+  top: 3%;
+  z-index: 4;
+}
+.interior .roomTitle div,
+.interior .slideControls {
+  background: #071125c4;
+  border: 1px solid #f6d9a25c;
+  border-radius: 30px;
+  width: max-content;
+  max-width: 96%;
+  margin: auto;
+  padding: 5px 14px;
+  gap: 10px;
+  backdrop-filter: blur(8px);
+}
+.interior .slideControls {
+  inset: auto 0 3%;
+}
+.archive .interior .roomTitle a,
+.archive .interior .roomTitle button {
+  font-size: 14px;
+  white-space: nowrap;
+}
+.seaScreen {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(8.8% 31.2%, 28.6% 43.8%, 28.1% 62%, 10.4% 62.8%);
+  mix-blend-mode: normal;
+}
+.seaScreen img {
+  position: absolute;
+  left: 8%;
+  top: 30%;
+  width: 21%;
+  height: 34%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+  transform: perspective(45vw) rotateY(36deg) skewY(8deg) scaleX(1.36);
+  filter: saturate(1.16);
+}
+.seaScreen img.lit {
+  opacity: 0.94;
+}
+.oceanGlow,
+.pillars,
+.dusk {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.oceanGlow {
+  background:
+    radial-gradient(ellipse 25% 17% at 19% 49%, #56ddff66, transparent),
+    radial-gradient(circle at 76% 49%, #fff0b688, transparent 6%);
+}
+.motion .oceanGlow,
+.motion .pillars {
+  animation: breathe 4s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from {
+    opacity: 0.32;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.portfolio .scenery {
+  background-image: url("../portfolio.webp");
+}
+.reviews .scenery {
+  background-image: url("../shelves.webp");
+}
+.projects .scenery {
+  background-image: url("../projects.webp");
+}
+.portfolio .scenery .skySilk {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  mask-image: linear-gradient(black, transparent 80%);
+  opacity: 0.6;
+}
+.dusk {
+  background: radial-gradient(
+    ellipse 22% 36% at 51% 1%,
+    #c890ffa8,
+    transparent
+  );
+  backdrop-filter: blur(7px);
+  mask-image: radial-gradient(ellipse 13% 13% at 51% 0%, black, transparent);
+}
+.lake {
+  position: absolute;
+  width: 100%;
+  height: 27.83%;
+  left: 0;
+  bottom: 0;
+  mask-image: linear-gradient(transparent, black 26%);
+}
+.zenith {
+  position: absolute;
+  top: 0;
+  left: 39.5%;
+  width: 24%;
+  height: 32%;
+  mix-blend-mode: screen;
+}
+.pillars {
+  background:
+    radial-gradient(ellipse 5% 17% at 8% 54%, #a8fffe, transparent),
+    radial-gradient(ellipse 4% 15% at 13% 58%, #a16cff, transparent),
+    radial-gradient(ellipse 5% 18% at 88% 53%, #e2beff, transparent),
+    radial-gradient(ellipse 5% 15% at 80% 58%, #91dfff, transparent),
+    radial-gradient(ellipse 4% 18% at 93% 54%, #53baff, transparent);
+}
+.crystalDrift {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+@media (max-aspect-ratio: 6/5) {
+  .interior .scenery,
+  .interior.portfolio .facets {
+    height: min(100cqh, 87cqw);
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .interior .scenery {
+    box-shadow: 0 0 60px #0007;
+  }
+  .interior.portfolio .facets {
+    aspect-ratio: auto;
+  }
+  .interior:before {
+    backdrop-filter: blur(18px);
+  }
+  .archive .interior .roomTitle div {
+    padding: 5px;
+    gap: 4px;
+  }
+  .archive .interior .roomTitle button,
+  .archive .interior .roomTitle .pathButton {
+    font-size: 12px;
+    padding: 9px;
+  }
+}
+.scenery .magicBook,
+.bookEntry {
+  aspect-ratio: 1120/600;
+}
+.interior .scenery .magicBook {
+  height: 127.2%;
+}
+.archive.gallery:has(.interior) .interior {
+  overflow: hidden;
+}

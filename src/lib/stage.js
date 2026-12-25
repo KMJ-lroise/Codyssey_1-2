@@ -116,6 +116,8 @@ export function stage(canvas, w, h, res = 1) {
   }
   return {
     scene,
+    resize: (factor) =>
+      renderer.setSize(Math.round(w * factor), Math.round(h * factor), false),
     draw: () => renderer.render(scene, camera),
     dispose() {
       const assets = new Set();

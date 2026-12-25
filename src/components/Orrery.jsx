@@ -11,7 +11,7 @@ import {
   batch,
   tau,
 } from "../lib/stage";
-function construct(scene) {
+export function construct(scene) {
   const gold = paint(0xae641f, 28, 0xffdc96),
     bright = paint(0xffd276, 42, 0xfff6c2);
   const core = paint(0xea8d28, 22, 0xffed90);
