@@ -48,7 +48,43 @@ export function ribbon(scene, covers, refresh) {
     pen.fillText(["✧", "☾", "✴"][i % 3], x + 101, 128);
   }
   const slots = Math.min(count, covers.length);
-  if (!slots) return paintedFilm(scene, refresh, map);
+  // Only the inner pictures are sampled. Sprockets, rails and acetate use
+  // independent geometry and materials, never the shelves outside the frame.
+  if (!slots) {
+    const still = new Image();
+    still.onload = () => {
+      if (dead) return;
+      const scenes = [
+        [1046, 388, 1160, 357, 448, 428],
+        [1189, 363, 1276, 388, 431, 455],
+        [1299, 399, 1367, 418, 460, 474],
+        [1385, 424, 1451, 428, 477, 476],
+        [1467, 428, 1512, 412, 469, 454],
+        [949, 448, 1016, 399, 499, 448],
+      ];
+      for (let n = 0; n < count; n++) {
+        const [x, y, x2, y2, b, b2] = scenes[(n + 10) % scenes.length];
+        for (let j = 0; j < 242; j++) {
+          const f = j / 242,
+            top = y + (y2 - y) * f;
+          pen.drawImage(
+            still,
+            x + (x2 - x) * f,
+            top,
+            1,
+            b + (b2 - b) * f - top,
+            256 * n + j + 7,
+            30,
+            1,
+            164,
+          );
+        }
+      }
+      map.needsUpdate = true;
+      refresh();
+    };
+    still.src = art;
+  }
   for (let n = 0; n < slots; n++)
     (async () => {
       let url;
@@ -96,11 +132,25 @@ export function ribbon(scene, covers, refresh) {
   const strip = mesh(scene, geo, mat);
   strip.frustumCulled = false;
   const { position, uv } = geo.attributes;
+  const tracks = [-1, 1].flatMap((sign) =>
+    [0.65, 3.5, 8].map((radius, k) => {
+      const shape = new T.PlaneGeometry(1, 1, 240, 1);
+      const m = new T.MeshBasicMaterial({
+        color: k === 0 ? 0xffdc84 : 0xff9f31,
+        side: T.DoubleSide,
+        depthWrite: false,
+        transparent: true,
+        blending: T.AdditiveBlending,
+      });
+      mesh(scene, shape, m).frustumCulled = false;
+      return { sign, radius, k, m, pos: shape.attributes.position };
+    }),
+  );
   const points = [
-    [114, 6, -95, 24],
-    [178, 32, -80, 33],
-    [273, 99, -65, 41],
-    [346, 114, -50, 39],
+    [98, 9, -95, 16],
+    [183, 32, -80, 24],
+    [258, 91, -65, 33],
+    [330, 109, -50, 36],
     [442, 86, -62, 31],
     [498, 94, -81, 23],
     [526, 124, -115, 17],
@@ -140,6 +190,20 @@ export function ribbon(scene, covers, refresh) {
             z + dh * tilt + 9 * Math.sin(phase),
           );
         }
+      }
+      for (const { sign, radius, k, m, pos } of tracks) {
+        for (let j = 0; j <= 240; j++) {
+          const idx = sign > 0 ? j : 723 + j;
+          for (let row = 0; row < 2; row++)
+            pos.setXYZ(
+              row * 241 + j,
+              position.getX(idx),
+              position.getY(idx) + radius * (row ? 1 : -1),
+              position.getZ(idx) + 0.5,
+            );
+        }
+        pos.needsUpdate = true;
+        m.opacity = [0.86, 0.19, 0.06][k] * (0.83 + 0.17 * Math.sin(t * 1.4));
       }
       const halo = fringe.attributes.position;
       for (let i = 0; i < position.count; i++) {
@@ -264,71 +328,5 @@ export function leaves(root, material) {
       position.needsUpdate = true;
       geo.computeVertexNormals();
     });
-  };
-}
-// Top and bottom edge samples of the actual twisting film in the 1672×941 plate.
-function paintedFilm(scene, refresh, unused) {
-  unused.dispose();
-  let live = true;
-  const map = new T.TextureLoader().load(art, () => {
-    if (live) refresh();
-  });
-  map.colorSpace = T.SRGBColorSpace;
-  map.anisotropy = 8;
-  const edge = [
-    [775, 538, 782, 595],
-    [838, 515, 842, 581],
-    [914, 459, 924, 546],
-    [993, 380, 1003, 484],
-    [1068, 344, 1077, 462],
-    [1147, 332, 1153, 457],
-    [1225, 344, 1238, 467],
-    [1314, 374, 1322, 490],
-    [1400, 396, 1405, 503],
-    [1482, 398, 1484, 492],
-    [1541, 382, 1540, 469],
-    [1561, 365, 1556, 445],
-    [1520, 327, 1512, 389],
-    [1450, 308, 1446, 360],
-    [1382, 309, 1380, 350],
-    [1344, 306, 1343, 342],
-    [1370, 285, 1372, 316],
-    [1450, 269, 1450, 296],
-    [1540, 246, 1541, 273],
-    [1583, 218, 1584, 244],
-    [1542, 197, 1540, 216],
-    [1470, 195, 1472, 213],
-    [1430, 211, 1430, 225],
-  ];
-  const curves = [0, 2].map(
-    (k) =>
-      new T.CatmullRomCurve3(edge.map((p) => new T.Vector3(p[k], p[k + 1], 0))),
-  );
-  const geo = new T.PlaneGeometry(1, 1, 264, 1);
-  const { position, uv } = geo.attributes;
-  const coords = [];
-  for (let i = 0; i < position.count; i++) {
-    const f = uv.getX(i),
-      p = curves[1 - uv.getY(i)].getPoint(f);
-    uv.setXY(i, p.x / 1672, 1 - p.y / 941);
-    coords.push([(p.x - 502) * 0.5, (612 - p.y) * 0.5, f]);
-  }
-  const mat = new T.MeshBasicMaterial({ map, side: T.DoubleSide });
-  mesh(scene, geo, mat).frustumCulled = false;
-  return {
-    dispose() {
-      live = false;
-    },
-    draw(t) {
-      coords.forEach(([x, y, f], i) =>
-        position.setXYZ(
-          i,
-          x + 6 * Math.sin(t * 0.45 - f * 8),
-          y + 10 * Math.sin(t * 0.54 - f * 11),
-          -80 - f * 160,
-        ),
-      );
-      position.needsUpdate = true;
-    },
   };
 }

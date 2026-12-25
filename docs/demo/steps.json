@@ -1,0 +1,30 @@
+[
+  {
+    "step": "01-form",
+    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews/new"
+  },
+  {
+    "step": "02-created",
+    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews/9876b533-6566-46d9-9d80-6dcaa6e8f184"
+  },
+  {
+    "step": "03-list",
+    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list"
+  },
+  {
+    "step": "04-read",
+    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews/9876b533-6566-46d9-9d80-6dcaa6e8f184"
+  },
+  {
+    "step": "05-updated",
+    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews/9876b533-6566-46d9-9d80-6dcaa6e8f184"
+  },
+  {
+    "step": "06-deleted",
+    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list"
+  },
+  {
+    "step": "07-absent",
+    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews/9876b533-6566-46d9-9d80-6dcaa6e8f184"
+  }
+]

@@ -1,7 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 import assert from "node:assert/strict";
 import { diagnose } from "../src/lib/diagnose.js";
-for (const test of ["ok", "denied", "file failure", "record failure"]) {
+for (const test of [
+  "ok",
+  "denied",
+  "file failure",
+  "record failure",
+  "delete failure",
+]) {
   const uid = crypto.randomUUID();
   let row,
     asset,
@@ -24,6 +30,8 @@ for (const test of ["ok", "denied", "file failure", "record failure"]) {
             assert.equal(row.body.access, "비공개");
             return json(null, 201);
           }
+          if (!row && m === "GET")
+            return json(test === "delete failure" ? [{ id: "remaining" }] : []);
           assert.equal(u.searchParams.get("id"), "eq." + row.id);
           assert.equal(u.searchParams.get("owner"), "eq." + uid);
           if (m === "GET") return json(row);
@@ -58,7 +66,17 @@ for (const test of ["ok", "denied", "file failure", "record failure"]) {
       },
     },
   });
-  const errors = await diagnose(client, uid, () => {});
+  const results = [];
+  const errors = await diagnose(
+    client,
+    uid,
+    () => {},
+    (s) => results.push(s),
+  );
+  if (test === "ok") assert.equal(results.length, 7);
+  if (test === "delete failure")
+    assert.ok(!results.some((s) => s.startsWith("삭제")));
+  assert.ok(!JSON.stringify(results).includes(uid));
   assert.equal(errors.length, test === "ok" ? 0 : 1, JSON.stringify(errors));
   assert.equal(writes, test === "denied" ? 0 : 1);
   assert.ok(!row && !asset);

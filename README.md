@@ -4,6 +4,85 @@
 
 도서관에는 감상평을, 시네마에는 제작 과정을 남깁니다. 천문대에서는 포트폴리오로 고른 작품을 모아 볼 수 있어요. 전시용으로 고르는 일과 인터넷에 공개하는 일은 따로 설정합니다.
 
+## 배포 화면에서 감상 기록 한 건 따라가기
+
+[배포된 감상 목록 열기](https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list) · [단계별 실제 주소](docs/demo/steps.json)
+
+아래 사진은 배포 주소를 새 브라우저에서 열어 직접 입력한 **체험 모드** 결과입니다. `?demo=1`은 현재 브라우저의 IndexedDB에 저장합니다. 이 사진으로 확인한 범위는 화면 이동, 저장, 새로고침과 삭제입니다. Supabase 원격 저장은 [계정으로 점검하는 방법](#로그인과-실제-저장소-점검)에 따로 정리했습니다.
+
+| 단계 | 화면에서 확인한 결과 | 실제 화면을 누르면 확대됩니다 |
+| --- | --- | --- |
+| 작성 · Editor | [입력 화면](docs/demo/01-form.png)에서 ‘구름 위의 마지막 열차’를 저장하자 상세 화면으로 이동했어요. | [![저장 직후](docs/demo/02-created.png)](docs/demo/02-created.png) |
+| 조회 · Shelf | [새로고침한 목록](docs/demo/03-list.png)에서 작품을 누르고 표지를 열어 첫 감상평과 별점 4점을 확인했어요. | [![첫 감상평](docs/demo/04-read.png)](docs/demo/04-read.png) |
+| 수정 · Editor → Shelf | 같은 작품에 ‘두 번째 감상’을 덧붙였어요. 다시 열었을 때 주소의 기록 번호가 같고 감상평도 바뀌었어요. | [![수정 후 다시 불러온 상세](docs/demo/05-updated.png)](docs/demo/05-updated.png) |
+| 삭제 · Shelf | 삭제를 확인한 뒤 목록을 새로고침했어요. [이전 상세 주소](docs/demo/07-absent.png)에서도 작품을 찾지 못했어요. | [![삭제 후 빈 목록](docs/demo/06-deleted.png)](docs/demo/06-deleted.png) |
+
+## 주소가 화면으로 바뀌는 순서
+
+[main.jsx](src/main.jsx)는 배포 설정 `VITE_HASH=true`일 때 주소의 `#` 뒤를 읽는 HashRouter를 사용합니다. 로컬에서 이 설정을 비워 두면 BrowserRouter가 주소 경로를 읽어요. 예를 들어 `#/reviews?view=list`에서 경로인 `pathname`은 `/reviews`이고 목록을 열라는 옵션인 `search`는 `?view=list`입니다.
+
+1. 도서관에서 큰 책을 누르면 [Interior](src/components/Interior.jsx)의 링크가 `/reviews/new`로 이동합니다. React Router가 일치하는 경로를 찾아요. `<Routes key={pathname}>`에서 경로가 달라지면 이전 화면을 내리고 새 화면을 만듭니다. 위쪽 메뉴와 로그인 정보는 Routes 밖에 있어 그대로 유지됩니다.
+2. [Archive](src/pages/Archive.jsx)가 계정을 확인합니다. 로그인이 필요하면 Login이 뜨고, 작성할 수 있으면 Records가 경로 끝의 `/new`를 보고 [Editor](src/pages/Editor.jsx)를 엽니다. `/reviews/:id/edit`에서는 주소의 번호로 한 건을 읽어 기존 내용을 채워요.
+3. 저장을 누르면 Editor가 입력을 검사하고 `store.save`의 답을 기다립니다. 성공하면 `nav`가 작성 주소를 `/reviews/기록번호`로 바꿔요. Records가 다시 자료를 읽고 [Shelf](src/pages/Shelf.jsx)가 번호에 맞는 작품과 저장 완료 안내를 그립니다. 상세 화면은 앞뒤 작품 이동을 위해 목록에서 해당 번호를 찾습니다.
+4. 전체 목록을 누르면 `/reviews?view=list`가 열립니다. 같은 `/reviews`라도 옵션이 없으면 Room이 도서관을 보여줘요. 옵션만 바뀔 때는 Archive가 `search`를 다시 읽어 화면을 고릅니다. 삭제는 상세 화면의 Shelf가 확인창을 띄우고 `store.remove` 성공 후 목록으로 돌아갑니다.
+
+### 주소 목록과 404
+
+[map.js](src/lib/map.js)의 `pages`에 20개, 홈 1개로 **정상 경로는 21개**입니다. 마지막 `*`까지 Route 선언은 22개입니다. `:id`는 기록 번호, `:username`은 공개 계정 식별자, `:token`은 링크에 든 초대 또는 열람 값이에요.
+
+| 하는 일 | 경로 |
+| --- | --- |
+| 하늘섬 지도 | `/` |
+| 감상 공간·작성·상세·수정 | `/reviews`, `/reviews/new`, `/reviews/:id`, `/reviews/:id/edit` |
+| 영상 공간·작성·상세·수정 | `/projects`, `/projects/new`, `/projects/:id`, `/projects/:id/edit` |
+| 천문대·개인 미리보기·공개 목록·공개 상세 | `/portfolio`, `/portfolio/preview/:id`, `/portfolio/:username`, `/portfolio/:username/:id` |
+| 달력·내 계정·로그인·가입·관리 | `/calendar`, `/profile`, `/login`, `/signup`, `/admin` |
+| 열람 초대·작품 공유·가입 초대 | `/invite/:token`, `/share/:token`, `/signup/:token` |
+| 등록되지 않은 주소 | `*` → [Destination](src/pages/Destination.jsx)의 [404 화면 예시](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/unknown-page) |
+
+### 입력값과 화면을 누가 관리하나요?
+
+- **pages**는 한 화면의 결정을 맡습니다. Editor는 제목과 감상평을 `draft`에 기억합니다. 제목을 바꾸면 자식 Field가 `onChange`로 알리고 부모 Editor가 `put`으로 draft를 갱신합니다. 새 값이 다시 `value`라는 prop으로 내려와요. 바뀌는 기억이 state, 부모가 전달하는 값과 함수가 props입니다.
+- **components**는 여러 곳에서 같은 방식으로 쓰는 부분을 나눴습니다. [Fields.jsx](src/components/Fields.jsx)의 Field는 입력, Notice는 안내, Cover는 표지, FileLink는 첨부 링크를 맡아요. [Collection.jsx](src/components/Collection.jsx)의 CollectionHeading은 개수, Tile은 작품 한 칸, Score는 별점, Screening은 영상 상영을 맡습니다. 반면 영상 버전 편집은 [Studio](src/pages/Studio.jsx)에 두고 감상 입력과 분리했습니다.
+- **hooks**는 화면이 달라도 같은 순서로 처리하는 일을 모읍니다. [useAccount](src/hooks/useAccount.js)는 로그인 변화와 회원 역할을 확인하고 [useMailLimit](src/hooks/useMailLimit.js)은 다음 인증 요청까지 남은 시간을 셉니다. [useSettings](src/hooks/useSettings.js)는 테마와 소리를 관리해 Context로 공유합니다.
+- **lib**의 [store.js](src/lib/store.js)는 자료를 읽고 쓰는 방법을 맡습니다. 각 페이지가 저장소마다 다른 명령을 직접 다루지 않아도 됩니다.
+
+**감상 작성 폼 한 번에 살펴보기** — Editor의 submit은 제목·내용이 공백뿐이거나 날짜가 없으면 “제목, 날짜와 내용을 모두 입력해 주세요.”를 표시하고 저장을 멈춥니다. 공개 종료일이 시작일보다 늦은지도 검사합니다. 통과하면 `wait(true)`로 `busy`를 켜서 입력과 저장 버튼을 잠그고 “처리 중…”을 보여 줘요. 충돌이나 저장 실패는 Notice로 알리고 `wait(false)`로 다시 입력할 수 있게 합니다. 성공하면 위의 상세 화면으로 이동합니다.
+
+### 데이터를 기다리는 동안
+
+[useRecords](src/hooks/useRecords.js)는 요청 시작부터 결과 정렬과 재시도까지 맡아요. 실제 코드에서 실행 조건과 정리 부분만 추리면 다음과 같습니다.
+
+```js
+useEffect(() => {
+  let active = true;
+  update({ loading: true });
+  // store.list(kind, uid, id)의 결과를 active일 때만 반영합니다.
+  return () => { active = false; };
+}, [kind, uid, id, count]);
+```
+
+처음 화면을 그린 뒤 한 번 실행합니다. 이후 기록 종류(kind), 사용자(uid), 조회 번호(id), 재시도 횟수(count) 중 하나가 달라지면 다시 실행해요. 재시도 버튼이 reload를 부르면 count가 1 늘어납니다. 화면을 떠났을 때 늦게 도착한 답은 무시합니다.
+
+| Notice를 쓰는 곳 | 사용자에게 보이는 변화 |
+| --- | --- |
+| Archive · Records와 Room | Records는 로딩 중에 안내를 띄우고 실패하면 다시 시도 버튼을 보여 줍니다. Room은 배경을 유지하며 실패를 알립니다. 성공하면 Records가 Editor, Calendar 또는 Shelf를 엽니다. |
+| Shelf | 빈 목록, 검색 결과 없음, 없는 작품, 저장 성공, 삭제 실패를 구별합니다. 자료가 있으면 Tile을 보여 줍니다. |
+| Editor | 초안 충돌, 입력 오류, 저장 실패를 알립니다. |
+| Studio | 첫 작업 노트 안내, 임시 저장 공간 부족, 작업 저장 오류를 알립니다. |
+| [Access](src/pages/Access.jsx) | 계정 확인, 권한 부족, 유효하지 않은 초대, 재생 제한을 알립니다. |
+| Collection · Screening | 영상 주소나 재생 권한을 확인해야 할 때 안내합니다. |
+
+**상태가 바뀌는 세 곳** — Shelf의 검색 입력은 `location.state.filter.q`를 바꿔 `useMemo`로 계산한 목록과 Tile 개수를 바꿉니다. 같은 화면에서 포스터를 누르면 `opened`가 바뀌어 본문과 수정·삭제 버튼이 나타납니다. Studio에서 편집 버전을 선택하면 `key`가 바뀌어 그 버전의 작업 노트와 댓글을 볼 수 있어요.
+
+## Supabase를 선택한 이유와 연동 과정
+
+한 사람이 여러 기록을 만들고 한 작품에 여러 사람이 댓글을 달아요. PostgreSQL은 기록 번호로 이 관계를 연결할 수 있습니다. Supabase를 선택하면 로그인(Auth)으로 받은 사용자 번호를 기록의 주인과 비교하고, 큰 영상은 파일 보관함(Storage)에 따로 둘 수 있습니다. React에서는 같은 도구로 로그인과 저장 결과를 받아 화면을 갱신할 수 있어요.
+
+- **이메일 인증** — 인증 메일에 숫자 대신 링크가 오고, 링크가 사용자 컴퓨터의 `localhost:3000`으로 돌아가 연결이 끊겼습니다. 배포 주소를 인증 설정에 등록하고, 메일 양식에 따라 링크와 번호를 처리합니다. 이미 사용한 링크는 다시 쓸 수 없어 재요청 대기 시간을 표시하고, 비밀번호를 설정한 회원은 비밀번호로 다시 로그인할 수 있게 했습니다.
+- **저장 권한** — 화면에서 버튼만 숨기면 다른 사람이 주소를 직접 열 수 있어요. [schema.sql](supabase/schema.sql)의 행별 접근 규칙(RLS)이 기록 주인과 쓰기 권한을 확인합니다. 수정할 때는 기존 버전 번호인 revision도 비교해 다른 창에서 고친 내용을 덮어쓰지 않도록 합니다.
+- **파일 연결** — 비공개 파일 주소를 그대로 저장하면 권한과 만료 문제가 생깁니다. `media`에 파일을 넣고 기록에는 보관 경로를 남깁니다. 열 때 `store.resolve`가 300초 동안 유효한 주소를 받습니다. 기록과 파일은 따로 삭제되므로 첨부파일까지 지울 때 다른 기록도 쓰는 파일을 제외하고, 정리에 실패하면 따로 안내합니다.
+
 ## 내 컴퓨터에서 실행하기
 
 Node.js 22.12 이상을 설치하고 압축을 푼 폴더에서 터미널을 엽니다. 터미널은 컴퓨터에 짧은 주문을 적어 주는 창입니다. 아래 명령을 한 줄씩 입력하고 Enter를 누르세요.
@@ -51,13 +130,11 @@ insert into reframe_private.founder(email) values ('owner@example.com');
 
 React 19, JavaScript, React Router, Vite, CSS, Three.js, Supabase Auth·Postgres·Storage, idb-keyval, react-youtube, Vimeo Player를 씁니다.
 
-- pages는 방, components는 여러 방에서 쓰는 가구, hooks는 반복되는 일을 모아 둔 도구예요. lib/store.js가 저장소를 선택합니다.
-- props는 부모가 건네는 쪽지예요. Field에 제목과 현재 값을 알려 줍니다. state는 바뀔 때 화면을 다시 그리게 하는 기억이에요. 입력하면 자식이 onChange로 부모 Editor에 알려 주고 새 값이 다시 내려와요.
-- useRecords의 useEffect는 화면을 연 뒤와 분류, 사용자, 기록 번호, 재시도 횟수가 달라질 때 실행됩니다. 기다리는 중, 실패와 재시도, 빈 목록, 성공을 나눠 표시해요. 화면을 떠난 뒤 도착한 옛 응답은 무시합니다.
-- 검색어를 바꾸면 목록이, 포스터를 누르면 본문이, 댓글 상태를 바꾸면 그래프가 바뀝니다. Shelf의 useMemo는 목록과 조건이 같으면 앞서 계산한 결과를 다시 씁니다. Settings Context는 화면 전체에서 테마와 소리 설정을 공유합니다.
 - npm test는 PGlite로 권한 규칙을 검사합니다. 실제 서버의 메일 발송과 파일 전송은 별도 검증이 필요합니다.
 
 ## 로그인과 실제 저장소 점검
+
+마이페이지에서 **내 저장소 점검 → 저장소 점검 시작**을 누르면 비공개 시험 기록과 작은 파일을 만들고 지웁니다. 마지막으로 같은 번호를 다시 조회해 0건인지 확인합니다. **개인정보 없이 점검 결과 저장**을 누르면 사이트 주소, 점검 시각, 확인한 단계와 오류가 담긴 텍스트 파일을 받을 수 있어요. 이메일, 사용자 번호, 파일 경로와 인증 정보는 넣지 않습니다.
 
 1. [로그인 화면](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/login)에서 아이디 또는 이메일과 비밀번호로 로그인하세요. 비밀번호를 잊었다면 **이메일 인증으로 로그인**을 선택하고 이메일을 입력하세요. 최신 메일의 Confirm email address 또는 Log In을 우클릭해 링크 주소를 복사한 후 로그인 화면에 붙여 넣으세요. 숫자가 온 경우 인증번호를 입력해도 됩니다. 이 주소를 공유하지 마세요. 이미 받은 유효한 메일은 발송 요청 없이 사용할 수 있어요. 60초는 중복 요청 방지 시간입니다. Supabase 기본 메일 발송 한도는 프로젝트 전체에서 시간당 2통입니다. 한도 초과 시 새 메일이 발송되지 않으므로 화면에 표시된 예상 시각 이후 한 번만 요청하세요. 관리자와 승인된 회원은 로그인한 후 마이페이지에서 비밀번호를 설정해 다음부터 메일 없이 로그인할 수 있어요.
 2. [마이페이지](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/profile)에서 계정 권한을 확인하세요. 관리자와 개인 기록 권한이 있는 회원에게 **내 저장소 점검**이 나타납니다.

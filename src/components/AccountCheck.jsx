@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { db } from "../lib/store";
 import { diagnose } from "../lib/diagnose";
 export default function AccountCheck({ uid }) {
+  const [report, saveReport] = useState("");
   const [role, set] = useState(null),
     [msg, say] = useState(""),
     [busy, wait] = useState(false);
@@ -51,7 +52,21 @@ export default function AccountCheck({ uid }) {
             onClick={async () => {
               wait(true);
               try {
-                const errors = await diagnose(db, uid, say);
+                saveReport("");
+                const steps = [];
+                const errors = await diagnose(db, uid, say, (step) =>
+                  steps.push("확인 · " + step),
+                );
+                saveReport(
+                  [
+                    "Frame 하늘섬 | Supabase 원격 저장소 점검",
+                    location.origin + "/#/profile",
+                    new Date().toISOString(),
+                    errors.length ? "일부 확인 실패" : "전체 확인 완료",
+                    ...steps,
+                    ...errors,
+                  ].join("\n"),
+                );
                 say(
                   errors.join(" ") ||
                     "정상입니다. 기록 저장·조회·수정·삭제, 비공개 설정과 파일 업로드·읽기·삭제를 확인했어요.",
@@ -66,6 +81,21 @@ export default function AccountCheck({ uid }) {
             {busy ? "확인 중…" : "저장소 점검 시작"}
           </button>
           <p role="status">{msg}</p>
+          {report && !busy && (
+            <>
+              <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                {report}
+              </pre>
+              <a
+                download="frame-check.txt"
+                href={
+                  "data:text/plain;charset=utf-8," + encodeURIComponent(report)
+                }
+              >
+                개인정보 없이 점검 결과 저장
+              </a>
+            </>
+          )}
         </details>
       )}
     </section>

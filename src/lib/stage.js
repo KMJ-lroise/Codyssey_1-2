@@ -100,6 +100,7 @@ export function stage(canvas, w, h, res = 1) {
     alpha: true,
     antialias: true,
   });
+  renderer.localClippingEnabled = true;
   renderer.setSize(Math.round(w * res), Math.round(h * res), false);
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-w / 2, w / 2, h / 2, -h / 2, 1, 4000);

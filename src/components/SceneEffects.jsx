@@ -116,7 +116,7 @@ export function Observatory({ motion }) {
         });
         const room = c.closest(".interior"),
           start = performance.now();
-        dispose = optics(c, img, true, motion, mask);
+        dispose = optics(c, img, motion, mask);
         function sync(now) {
           const t = (now - start) * 0.00072;
           room

@@ -1,3 +1,4 @@
+import clearSky from "../sky.webp";
 import { express } from "../lib/express";
 
 import { train } from "../lib/railway";
@@ -10,20 +11,71 @@ import { illuminate } from "./NightLight";
 import plateUrl from "../plate.webp";
 import projector from "../projector.webp";
 
-// Each curve describes the lip, vertical drop, width and bend of a painted cascade.
+// Each measured row is [height in the map, left bank, right bank].
+// Separate drops at the bridge so its masonry stays still.
 const falls = [
-  [787, 134, 62, 9, -2],
-  [852, 143, 32, 6, 2],
-  [530, 510, 64, 13, 8],
-  [549, 511, 59, 9, 6],
-  [472, 730, 157, 24, 7],
-  [493, 732, 142, 10, 9],
-  [590, 698, 130, 16, 7],
-  [853, 529, 143, 25, 2],
-  [1076, 736, 204, 36, -12],
-  [1105, 741, 178, 10, -9],
-  [1241, 776, 154, 22, -13],
-  [1260, 772, 134, 10, -10],
+  [
+    [132, 781, 792],
+    [147, 779, 795],
+    [178, 779, 796],
+    [224, 781, 795],
+    [235, 783, 793],
+  ],
+  [
+    [140, 846, 854],
+    [158, 845, 858],
+    [205, 846, 858],
+    [221, 849, 856],
+  ],
+  [
+    [500, 526, 542],
+    [511, 528, 553],
+    [533, 529, 560],
+    [568, 530, 562],
+    [609, 535, 556],
+  ],
+  [
+    [454, 953, 969],
+    [464, 959, 977],
+    [493, 958, 978],
+    [502, 958, 977],
+  ],
+  [
+    [517, 847, 868],
+    [531, 844, 875],
+    [570, 843, 880],
+    [635, 842, 880],
+    [674, 842, 878],
+  ],
+  [
+    [720, 457, 483],
+    [730, 461, 496],
+    [756, 461, 502],
+    [809, 462, 506],
+    [861, 463, 507],
+    [890, 471, 505],
+  ],
+  [
+    [696, 573, 600],
+    [708, 578, 605],
+    [757, 577, 610],
+    [819, 577, 609],
+  ],
+  [
+    [731, 1060, 1111],
+    [748, 1051, 1106],
+    [788, 1049, 1104],
+    [843, 1048, 1102],
+    [914, 1048, 1101],
+    [950, 1051, 1098],
+  ],
+  [
+    [771, 1233, 1267],
+    [786, 1224, 1261],
+    [818, 1220, 1256],
+    [902, 1215, 1253],
+    [944, 1213, 1252],
+  ],
 ];
 function sheet() {
   const c = document.createElement("canvas");
@@ -85,6 +137,8 @@ export default function Falls({ trip }) {
     const el = ref.current,
       base = el.parentElement.querySelector("img");
 
+    const blank = new Image();
+    blank.src = clearSky;
     const plate = new Image();
     plate.src = plateUrl;
     let model,
@@ -93,11 +147,12 @@ export default function Falls({ trip }) {
       dead = false;
     const night = sky === "밤";
     if (!night && window.OffscreenCanvas)
-      prepareNight([base, plate]).catch(() => {});
+      prepareNight([base, plate, blank]).catch(() => {});
     Promise.all([
       base.decode(),
       plate.decode(),
-      night ? prepareNight([base, plate]) : null,
+      night ? prepareNight([base, plate, blank]) : null,
+      blank.decode(),
     ])
       .then(([, , dark]) => {
         if (dead) return;
@@ -106,6 +161,16 @@ export default function Falls({ trip }) {
           b = bg.getContext("2d");
         const source = dark ? dark[0] : base;
         plateLayer(dark ? dark[1] : plate);
+        if (
+          ref.current.parentElement.querySelector(".brassOrbit")?.dataset
+            .model === "ready"
+        ) {
+          patch(
+            b,
+            dark ? dark[2] : blank,
+            "M705 206 L770 193 Q840 143 925 185 L991 199 L986 279 L954 286 L934 341 L885 369 L817 367 L777 326 L745 297 L704 295Z",
+          );
+        }
         function plateLayer(clean) {
           b.drawImage(source, 0, 0);
           patch(
@@ -172,7 +237,7 @@ export default function Falls({ trip }) {
         el.dataset.ready = "yes";
         if (!motion) return;
 
-        const flow = waterfall(source, falls);
+        const flow = waterfall(bg, falls);
         model = engine.current ??= express();
         function render(now) {
           if (dead) return;
@@ -209,7 +274,7 @@ export default function Falls({ trip }) {
         width="1536"
         height="1024"
       />
-      {trip === 1 && <Orrery source={still} />}
+      <Orrery motion={motion} entering={trip === 1} />
       <div className="sunwash" />
       <div
         className="projector"

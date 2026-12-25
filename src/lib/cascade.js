@@ -6,27 +6,38 @@ export function waterfall(source, falls) {
   scratch.height = 1024;
   const brush = scratch.getContext("2d", { willReadFrequently: true });
   brush.drawImage(source, 0, 0);
-  const strips = falls.map(([x, y, h, w, bend]) => {
-    const width = w + Math.abs(bend) + 4,
-      left = Math.floor(x - w / 2 + Math.min(0, bend)) - 2;
+  const strips = falls.map((rows) => {
+    const left = Math.min(...rows.map((r) => r[1])) - 1,
+      y = rows[0][0],
+      width = Math.max(...rows.map((r) => r[2])) - left + 2,
+      h = rows.at(-1)[0] - y + 1;
     const input = brush.getImageData(left, y, width, h).data;
     const output = brush.createImageData(width, h);
     const cells = [];
     for (let j = 1; j < h - 1; j++) {
       const v = j / h,
-        center = x - left + bend * (1 - Math.exp(-6 * v));
-      for (let i = 1; i < width - 1; i++) {
-        const u = (i - center) / (0.5 * w);
-        if (Math.abs(u) >= 1) continue;
+        k = rows.findIndex((row) => row[0] > y + j);
+      const a = rows[k - 1],
+        b = rows[k],
+        f = (y + j - a[0]) / (b[0] - a[0]);
+      const lo = a[1] + f * (b[1] - a[1]) - left,
+        hi = a[2] + f * (b[2] - a[2]) - left;
+      for (let i = Math.ceil(lo); i < hi; i++) {
         const offset = (j * width + i) * 4;
-        const opacity = Math.min(1, (1 - Math.abs(u)) * 5, v * 12, (1 - v) * 15);
+        const opacity = Math.min(
+          1,
+          (i - lo) / 2,
+          (hi - i) / 2,
+          j / 3,
+          (h - j) / 4,
+        );
         output.data[offset + 3] = Math.round(255 * opacity);
         const range = Math.min(j, h - j - 2, 9 + v * 18);
         cells.push([
           offset,
           range,
           Math.sqrt(v + 0.03) * 12 + i * 0.39,
-          1.5 + 0.22 * Math.sin(i * 7 + x),
+          1.5 + 0.22 * Math.sin(i * 7 + left),
         ]);
       }
     }
@@ -49,8 +60,8 @@ export function waterfall(source, falls) {
         const blend = 0.5 - 0.5 * Math.cos(phase * 6.283);
         const light =
           1 +
-          0.15 * Math.sin(seed - time * speed * 6.28) +
-          0.09 * Math.sin(2.7 * seed - time * speed * 16.95);
+          0.105 * Math.sin(seed - time * speed * 6.28) +
+          0.055 * Math.sin(2.7 * seed - time * speed * 16.95);
         for (let k = 0; k < 3; k++)
           data[at + k] =
             light *
