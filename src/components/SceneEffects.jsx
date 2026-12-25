@@ -130,7 +130,7 @@ function Clockwork({ motion }) {
   useEffect(() => {
     const view = stage(ref.current, 300, 300, 1.5);
     if (!view) return;
-    const rings = construct(view.scene);
+    const rings = construct(view.scene, true);
     let frame;
     function draw(now) {
       rings.forEach((fn) => fn(motion ? now * 0.000125 : 0));

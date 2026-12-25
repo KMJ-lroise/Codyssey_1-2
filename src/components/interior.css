@@ -338,8 +338,8 @@
   0% {
     opacity: 0;
   }
-  36% {
-    opacity: 0.38;
+  54% {
+    opacity: 0.11;
   }
   72%,
   100% {
@@ -544,7 +544,7 @@ svg.instrument {
   mix-blend-mode: screen;
   transform-box: fill-box;
   transform-origin: center;
-  animation: flare 2.45s both;
+  animation: flare 2.45s ease-in both;
 }
 .prismFlare {
   filter: hue-rotate(139deg);
@@ -556,8 +556,8 @@ svg.instrument {
     transform: scale(0.45);
   }
   60% {
-    opacity: 0.78;
-    transform: scale(1);
+    opacity: 0.13;
+    transform: scale(0.82);
   }
   100% {
     opacity: 1;
@@ -929,7 +929,7 @@ svg.instrument {
     #c890ffa8,
     transparent
   );
-  backdrop-filter: blur(7px);
+  backdrop-filter: blur(1px);
   mask-image: radial-gradient(ellipse 13% 13% at 51% 0%, black, transparent);
 }
 .lake {
@@ -942,11 +942,11 @@ svg.instrument {
 }
 .zenith {
   position: absolute;
-  top: 0;
-  left: 39.5%;
-  width: 24%;
-  height: 32%;
-  mix-blend-mode: screen;
+  top: -0.6%;
+  left: 39.26%;
+  width: 24.2%;
+  height: 32.26%;
+  pointer-events: none;
 }
 .pillars {
   background:
@@ -997,4 +997,8 @@ svg.instrument {
 }
 .archive.gallery:has(.interior) .interior {
   overflow: hidden;
+}
+/* Local lighting follows the book and rings, without bleaching the engraving. */
+.interior:is(.reviews, .portfolio)::after {
+  display: none;
 }

@@ -60,11 +60,14 @@ function binding(parent, material, side) {
     if (side) {
       const right = side === 1;
       const f = right ? u : 1 - u;
-      const inner = (right ? 523 : 477) + (right ? 10 : -11) * v;
-      const outer = right ? 714 + 86 * v : 291 - 101 * v;
-      const upper = 623 - 84 * f + 6 * Math.sin(f * pi);
-      const lower = 787 - 90 * f;
-      s = inner + (outer - inner) * f;
+      // Trace the two different curved edges of each board in illustration space.
+      const upper =
+        (right ? 619 : 621) - (right ? 68 : 74) * f - 5 * Math.sin(pi * f);
+      const lower =
+        (right ? 768 : 765) - (right ? 60 : 53) * f - 9 * Math.sin(pi * f);
+      const topX = right ? 535 + 255 * f : 454 - 254 * f;
+      const baseX = right ? 536 + 169 * f : 470 - 170 * f;
+      s = baseX + (topX - baseX) * v;
       t = lower + (upper - lower) * v;
       x = side * (8 + (91 + 52 * v) * f);
       y = (v - 0.5) * 170;
@@ -73,8 +76,8 @@ function binding(parent, material, side) {
       x = 10.3 * (2 * u - 1);
       y = (v - 0.5) * 170;
       z = 5 + 7 * Math.sin(pi * u);
-      s = 477 - 11 * v + (46 + 21 * v) * u;
-      t = 787 - 164 * v + 4 * Math.sin(pi * u);
+      s = 483 - 15 * v + (42 + 21 * v) * u;
+      t = 778 - 149 * v + 4 * Math.sin(pi * u);
     }
     position.setXYZ(i, x, y, z);
     uv.setXY(i, s / 1672, 1 - t / 941);
@@ -84,24 +87,25 @@ function binding(parent, material, side) {
 }
 function volume(view) {
   const root = group(view.scene),
-    gold = paint(0xffbc48, 33, 0xffefa4);
+    gold = paint(0xc68629, 46, 0x986339);
   const paper = texture(parchment);
   const engraved = texture(fallback);
   const jacket = new T.MeshPhongMaterial({
     map: engraved,
     bumpMap: engraved,
-    bumpScale: 1.35,
+    bumpScale: 0.64,
+    specularMap: engraved,
     emissiveMap: engraved,
-    emissive: 0xa26c32,
-    specular: 0x957043,
+    emissive: 0x98704a,
+    specular: 0x39200e,
     shininess: 48,
     side: T.DoubleSide,
   });
   const vellum = new T.MeshPhongMaterial({
     map: paper,
     side: T.DoubleSide,
-    emissive: 0xa57641,
-    specular: 0xc39950,
+    emissive: 0xad8151,
+    specular: 0x392815,
   });
   const pivots = [];
   const leather = paint(0x361c14, 36);
@@ -127,70 +131,51 @@ function volume(view) {
     edge.rotation.z = -side * Math.atan(52 / 170);
     for (let k = 0; k < 11; k++)
       ball(hinge, gold, side * (96 + 5.2 * k), -83 + 16.6 * k, 4, 1.1);
-    // Raised brass sun and orbital inlay. Trace the gilt lines above the leather.
-    const cx = side * 68;
-    for (const r of [4, 17, 34, 39]) {
-      const rim = mesh(
-        hinge,
-        new T.TorusGeometry(r, r === 4 ? 1.25 : 0.42, 6, 72),
-        gold,
-        cx,
-        -3,
-        6.3,
-      );
-      rim.scale.y = 1.35;
-    }
-    ball(hinge, gold, cx, -3, 6, 3.1);
-    for (let n = 0; n < 12; n++) {
-      const a = (n * pi) / 6;
-      if (side < 0) {
-        const ray = box(
-          hinge,
-          gold,
-          cx + 16 * Math.cos(a),
-          -3 + 20 * Math.sin(a),
-          6.4,
-          n % 3 ? 18 : 29,
-          0.58,
-          0.67,
-        );
-        ray.rotation.z = Math.atan2(1.25 * Math.sin(a), Math.cos(a));
-      } else if (n < 3) {
-        const orbit = mesh(
-          hinge,
-          new T.TorusGeometry(30, 0.56, 6, 64),
-          gold,
-          cx,
-          -3,
-          6.4,
-        );
-        orbit.scale.y = 0.38;
-        orbit.rotation.z = (n * pi) / 3;
-      }
-      ball(
-        hinge,
-        gold,
-        cx + 34 * Math.cos(a),
-        -3 + 46 * Math.sin(a),
-        6.5,
-        0.98,
-      );
-    }
     batch(hinge);
   }
   binding(root, jacket, 0);
   tube(root, leather, 0, 0, -1, 11, 170);
   for (const y of [-84, -77, -49, 45, 75, 84])
     tube(root, gold, 0, y, -1, 11.5, 1.7);
-  aura(root, 0, 94, 7, 145, 0xffcf67, 0.42);
-  const turn = leaves(root, vellum);
+  aura(root, 0, 94, 7, 145, 0xffcf67, 0.13);
+  for (const s of [-1, 1]) {
+    for (const y of [-72, 0, 76])
+      aura(root, s * (110 + y * 0.27), y, -30, 96, 0xffb345, 0.32);
+    aura(root, s * 46, -73, 0, 102, 0xffaa31, 0.17);
+  }
+  // Filaments spiral around the boards in depth. The cover occludes the far arc.
+  const motes = group(root);
+  for (let j = 0; j < 3; j++) {
+    const path = [];
+    for (let i = 0; i <= 160; i++) {
+      const f = i / 160,
+        a = f * 4.2 + j * 2.24;
+      const x = (163 + 17 * j) * Math.cos(a),
+        y = -48 + 32 * j + 45 * Math.sin(a),
+        z = 75 * Math.sin(a) - 10;
+      path.push(new T.Vector3(x, y, z));
+      if (i % 13 === 0) aura(motes, x, y, z, 6 + (i % 11), 0xffc347, 0.58);
+    }
+    const line = new T.Line(
+      new T.BufferGeometry().setFromPoints(path),
+      new T.LineBasicMaterial({
+        transparent: true,
+        color: 0xffc45d,
+        opacity: 0.54,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+      }),
+    );
+    motes.add(line);
+  }
+  const turn = leaves(root, vellum, pivots);
   const floating = Array.from({ length: 18 }, (_, i) => {
     const w = 23 + ((i * 13) % 28);
     return leaf(view.scene, vellum, w, w * 1.32);
   });
-  aura(root, 0, 86, 0, 270, 0xffae36, 0.43);
-  aura(root, 0, -76, 52, 110, 0xff9c24, 0.41);
-  const fire = new T.PointLight(0xffbf63, 9200, 460);
+  aura(root, 0, 86, 0, 270, 0xffae36, 0.12);
+  aura(root, 0, -76, 52, 110, 0xff9c24, 0.17);
+  const fire = new T.PointLight(0xffbf63, 1400, 320);
   fire.position.set(0, 105, 40);
   root.add(fire);
   return (time, enter) => {
@@ -209,14 +194,16 @@ function volume(view) {
       0,
     );
     root.rotation.set(
-      1.04 + 0.032 * Math.sin(0.84 * t) - zoom * 0.61,
+      1.1 + 0.032 * Math.sin(0.84 * t) - zoom * 0.61,
       0.042 * Math.sin(0.72 * t) + 1.3 * (1 - open),
       0.035 * Math.cos(0.94 * t) - 0.3 * (1 - open),
     );
     for (const [pivot, s] of pivots) {
       pivot.rotation.y = s * (0.35 + 0.012 * Math.cos(t) + 1.08 * (1 - open));
     }
-    turn(enter ? t * 1.5 : t, open);
+    motes.rotation.y = 0.12 * Math.sin(t * 0.6);
+    motes.visible = open > 0.98;
+    turn(enter ? t * 1.5 : time, open);
     floating.forEach(({ shape, bend }, i) => {
       const d = (t / (11 + (i % 5)) + i * 0.618) % 1;
       const close = i < 7,
@@ -272,8 +259,8 @@ export default function Pages({ motion, enter = false, covers = [] }) {
     function update(now) {
       if (motion && previous && !document.hidden) {
         slow = now - previous > 39 ? slow + 1 : Math.max(0, slow - 1);
-        if (slow > 8 && resolution > 0.85) {
-          resolution = Math.max(0.85, resolution * 0.82);
+        if (slow > 8 && resolution > 1.12) {
+          resolution = Math.max(1.12, resolution * 0.82);
           view.resize(resolution);
           slow = 0;
         }

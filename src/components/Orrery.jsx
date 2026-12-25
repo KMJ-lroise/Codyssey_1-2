@@ -3,81 +3,138 @@ import {
   group,
   stage,
   paint,
-  light,
+  T,
   ball,
   hoop,
   aura,
-  box,
+  mesh,
   batch,
   tau,
 } from "../lib/stage";
-export function construct(scene) {
-  const gold = paint(0xae641f, 28, 0xffdc96),
-    bright = paint(0xffd276, 42, 0xfff6c2);
-  const core = paint(0xea8d28, 22, 0xffed90);
-  core.emissive.setHex(0x9b4410);
-  ball(scene, core, 0, 0, 0, 35);
-  aura(scene, 0, 0, 36, 142, 0xffbc48, 0.61);
-  const spark = light(0xfff5b4);
-  for (let i = 0; i < 52; i++) {
-    const y = 34 * (1 - (2 * i) / 52),
-      r = Math.sqrt(1225 - y * y);
+// Wrap an engraved scale around both faces of a rotating metal band.
+function scaleMaterial() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4096;
+  canvas.height = 96;
+  const c = canvas.getContext("2d"),
+    g = c.createLinearGradient(0, 0, 0, 96);
+  [
+    "#451c0e",
+    "#fff1aa",
+    "#905623",
+    "#35152a",
+    "#703911",
+    "#ffdf88",
+    "#481c12",
+  ].forEach((color, i) => g.addColorStop(i / 6, color));
+  c.fillStyle = g;
+  c.fillRect(0, 0, 4096, 96);
+  c.fillStyle = "#ffdb84";
+  c.textAlign = "center";
+  c.font = "bold 36px serif";
+  for (let i = 0; i < 256; i++) {
+    const x = i * 16;
+    c.fillRect(x, 17, 3, i % 4 ? 8 : 16);
+    c.fillRect(x, 70, 3, 9);
+    if (i % 16 === 0) c.fillText(["✦", "☾", "✧", "☉"][(i / 16) % 4], x + 8, 62);
+    if (i % 16 === 8) c.fillText(String((i / 8) * 10) + "°", x, 62);
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 8;
+  return new T.MeshPhongMaterial({
+    map,
+    bumpMap: map,
+    bumpScale: 0.16,
+    specularMap: map,
+    side: T.DoubleSide,
+    emissiveMap: map,
+    emissive: 0x684429,
+  });
+}
+export function construct(scene, inside = false) {
+  const gold = paint(0x7a390f, 34, 0xffda84),
+    bright = paint(0xd99b42, 55, 0xfff4cb),
+    scale = scaleMaterial();
+  if (!inside) {
+    const atlas = new T.TextureLoader().load(map);
+    atlas.colorSpace = T.SRGBColorSpace;
+    const sphere = ball(
+      scene,
+      new T.MeshBasicMaterial({ map: atlas }),
+      0,
+      0,
+      0,
+      35,
+    );
+    const { position, uv } = sphere.geometry.attributes;
+    for (let i = 0; i < position.count; i++)
+      uv.setXY(
+        i,
+        (850 + position.getX(i)) / 1536,
+        1 - (265 - position.getY(i)) / 1024,
+      );
+    for (let i = 0; i < 3; i++)
+      hoop(scene, bright, 35.6, 0.32).rotation.set(0.7, i * 0.78, i);
+    aura(scene, 0, 0, -36, 120, 0xffab36, 0.36);
+  } else {
+    // The original glass sphere masks the far half of the rotating rings.
     ball(
       scene,
-      spark,
-      r * Math.cos(i * 2.4),
-      y,
-      Math.abs(r * Math.sin(i * 2.4)),
-      0.45 + (i % 4) * 0.27,
-    );
+      new T.MeshBasicMaterial({ colorWrite: false }),
+      0,
+      0,
+      0,
+      45,
+    ).renderOrder = -1;
   }
-  for (let i = 0; i < 4; i++)
-    hoop(scene, bright, 35.3, 0.35).rotation.set(0.8, i * 0.63, i);
-  return [
-    [130, 1.32, 0.19, 0.8],
-    [93, 0.73, 0.89, -1.36],
-    [86, 0.88, 1.34, 1.16],
-    [112, 1.35, -0.33, -0.71],
-  ].map(([r, tilt, angle, speed], i) => {
+  const axes = inside
+    ? [
+        [134, 1.42, 0.19, 0.55],
+        [98, 0.92, 1.24, -0.64],
+      ]
+    : [
+        [130, 1.32, 0.19, 0.54],
+        [93, 0.73, 0.89, -0.72],
+        [86, 0.88, 1.34, 0.69],
+        [112, 1.35, -0.33, -0.5],
+      ];
+  return axes.map(([r, tilt, angle, speed], i) => {
     const axis = group(scene),
-      band = group(axis);
-    band.rotation.order = "ZXY";
-    hoop(band, gold, r, i ? 2.2 : 3.4);
-    for (const s of [-1, 1]) hoop(band, bright, r + s * (i ? 2 : 3), 0.63);
-    for (let j = 0; j < 64; j++) {
-      const a = (tau * j) / 64;
-      box(
-        band,
-        bright,
-        r * Math.cos(a),
-        r * Math.sin(a),
-        i ? 2 : 3,
-        j % 4 ? 1.5 : 4,
-        0.82,
+      band = group(axis),
+      w = inside ? 3.3 : i ? 4.8 : 7.5;
+    for (const sign of [-1, 1]) {
+      const face = new T.CylinderGeometry(
+        r + sign * 0.86,
+        r + sign * 0.86,
+        w,
+        160,
         1,
-      ).rotation.z = a;
+        true,
+      );
+      mesh(band, face, scale).rotation.x = Math.PI / 2;
+      hoop(band, bright, r, 0.88, 0, 0, (sign * w) / 2, 160);
+      hoop(band, gold, r - 0.95, 0.43, 0, 0, (sign * w) / 2, 160);
     }
-    for (const side of [-1, 1]) {
-      hoop(band, bright, r, 0.42, 0, 0, side * (i ? 2.2 : 3.4));
-      for (let j = 0; j < 12; j++) {
-        const a = (j * tau) / 12,
-          x = r * Math.cos(a),
-          y = r * Math.sin(a);
-        box(band, gold, x, y, side * (i ? 2 : 3), 4, 4, 1).rotation.z =
-          a + tau / 8;
-        ball(band, bright, x, y, side * (i ? 2.8 : 3.8), 1.22);
-      }
+    for (let j = 0; j < 24; j++) {
+      const a = (tau * j) / 24,
+        x = r * Math.cos(a),
+        y = r * Math.sin(a);
+      ball(band, bright, x, y, w / 2, j % 6 ? 0.85 : 2.65);
+      if (!(j % 6)) hoop(band, gold, 3, 0.64, x, y, w / 2);
     }
-    hoop(band, bright, 7.5, 0.72, r, 0, 0).rotation.x = 1.1;
-    ball(band, bright, r, 0, 0, 6);
-    ball(band, gold, -r, 0, 0, 4);
+    const planet = group(band, r, 0, 0);
+    planet.rotation.z = 0.46;
+    ball(planet, gold, 0, 0, 0, 6.2);
+    hoop(planet, bright, 8, 0.58).rotation.x = 1.34;
+    hoop(planet, bright, 6.2, 0.36).rotation.x = 1.34;
     batch(band);
     return (t) => {
-      axis.rotation.y = speed * t;
+      axis.rotation.y = 0.54 * Math.sin(speed * t);
       band.rotation.set(
-        tilt + 0.32 * Math.sin(t * speed),
+        tilt + 0.23 * Math.sin(t * speed),
         0,
-        angle + 0.27 * t * speed,
+        angle + 0.23 * t * speed,
         "ZXY",
       );
       band.rotateZ(t * speed);

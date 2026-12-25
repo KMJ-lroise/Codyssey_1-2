@@ -1,3 +1,6 @@
+import { progress, leafCount } from "./turn";
+import art from "../reviews.webp";
+import tooling from "../leather.webp";
 import { T, group, box, tube, paint, batch, mesh } from "./stage";
 import { store } from "./store";
 // One continuous strip of perforated acetate. Each frame spans a curved stretch.
@@ -45,6 +48,42 @@ export function ribbon(scene, covers, refresh) {
     pen.fillText(["✧", "☾", "✴"][i % 3], x + 101, 128);
   }
   const slots = Math.min(count, covers.length);
+  if (!slots) {
+    const still = new Image();
+    still.onload = () => {
+      if (dead) return;
+      // Rectify the photographed frames along the curl of the illustrated strip.
+      const frames = [
+        [1040, 1170, 386, 355, 449, 427],
+        [1184, 1279, 358, 388, 433, 458],
+        [1296, 1371, 395, 416, 464, 476],
+        [1383, 1454, 421, 424, 480, 480],
+        [1466, 1517, 424, 405, 473, 458],
+        [939, 1020, 446, 391, 504, 449],
+      ];
+      for (let n = 0; n < count; n++) {
+        const [x, x1, y, y1, b, b1] = frames[n % frames.length];
+        for (let j = 0; j < 242; j++) {
+          const f = j / 242,
+            top = y + (y1 - y) * f;
+          pen.drawImage(
+            still,
+            x + (x1 - x) * f,
+            top,
+            1,
+            b + (b1 - b) * f - top,
+            n * 256 + 7 + j,
+            30,
+            1,
+            164,
+          );
+        }
+      }
+      map.needsUpdate = true;
+      refresh();
+    };
+    still.src = art;
+  }
   for (let n = 0; n < slots; n++)
     (async () => {
       let url;
@@ -79,6 +118,16 @@ export function ribbon(scene, covers, refresh) {
     })();
   const geo = new T.PlaneGeometry(1, 1, 240, 3),
     mat = new T.MeshBasicMaterial({ map, side: T.DoubleSide });
+  const shine = new T.MeshBasicMaterial({
+    color: 0xffb341,
+    transparent: true,
+    opacity: 0.14,
+    blending: T.AdditiveBlending,
+    side: T.DoubleSide,
+    depthWrite: false,
+  });
+  const fringe = geo.clone();
+  mesh(scene, fringe, shine).frustumCulled = false;
   const strip = mesh(scene, geo, mat);
   strip.frustumCulled = false;
   const { position, uv } = geo.attributes;
@@ -127,6 +176,17 @@ export function ribbon(scene, covers, refresh) {
           );
         }
       }
+      const halo = fringe.attributes.position;
+      for (let i = 0; i < position.count; i++) {
+        halo.setXYZ(
+          i,
+          position.getX(i),
+          position.getY(i) + (uv.getY(i) - 0.5) * 6,
+          position.getZ(i) - 1,
+        );
+      }
+      shine.opacity = 0.12 + 0.05 * Math.cos(t * 1.25);
+      halo.needsUpdate = true;
       position.needsUpdate = true;
     },
   };
@@ -134,6 +194,14 @@ export function ribbon(scene, covers, refresh) {
 export function flyingBooks(scene) {
   const gold = paint(0xe3aa51),
     edges = paint(0xffdb94);
+  const leather = new T.TextureLoader().load(tooling);
+  leather.colorSpace = T.SRGBColorSpace;
+  const embossed = new T.MeshPhongMaterial({
+    map: leather,
+    bumpMap: leather,
+    bumpScale: 0.24,
+    specularMap: leather,
+  });
   const fleet = [
     [-192, 100],
     [-36, 131],
@@ -146,11 +214,27 @@ export function flyingBooks(scene) {
     box(g, edges, 0, 0, 0, 23, 34, 6);
     for (const s of [-1, 1]) {
       box(g, cloth, 0, 0, 4 * s, 25, 36, 1.4);
+      if (i === 1) continue;
+      if (i % 2 === 0) {
+        mesh(
+          g,
+          new T.PlaneGeometry(24, 35),
+          embossed,
+          0,
+          0,
+          s * 4.73,
+        ).rotation.y = s < 0 ? Math.PI : 0;
+        for (const a of [-1, 1])
+          for (const b of [-1, 1])
+            box(g, gold, a * 11, b * 16, s * 4.8, 2.2, 2.2, 0.34).rotation.z =
+              Math.PI / 4;
+        if (i === 0) continue;
+      }
       for (const a of [-1, 1]) {
         box(g, gold, a * 10, 0, s * 4.78, 0.5, 32, 0.35);
         box(g, gold, 0, a * 15, s * 4.78, 21, 0.6, 0.35);
       }
-      box(g, gold, 0, 0, s * 4.8, 6, 6, 0.3).rotation.z = 0.785;
+      if (i === 3) box(g, gold, 0, 0, s * 4.8, 6, 6, 0.3).rotation.z = 0.785;
     }
     tube(g, cloth, -12, 0, 0, 4.8, 36);
     for (const j of [-16, -10, 10, 16]) tube(g, gold, -12, j, 0, 5, 0.8);
@@ -169,106 +253,109 @@ export function flyingBooks(scene) {
       );
       g.rotation.set(a * 0.43, 1.56 + u * Math.PI * 2, a * Math.sin(u * 6 + i));
       g.scale.setScalar(0.32 + a * 0.81);
+      g.scale.x *= 0.76 + i * 0.12;
+      g.scale.z *= 1.5 - i * 0.18;
     });
 }
 // Curl each leaf from its bound edge. The page length is preserved along the arc.
-export function leaves(root, material) {
-  const stock = new T.MeshPhongMaterial({
-    color: 0xffe8ae,
-    side: T.DoubleSide,
-    emissive: 0x583112,
-  });
-  const blocks = [];
-  for (const side of [-1, 1]) {
-    const layers = 39,
-      steps = 24,
-      verts = [],
+export function leaves(root, material, pivots) {
+  // The cut edges share each board's local frame, including during opening.
+  for (const [hinge, side] of pivots) {
+    const verts = [],
       colors = [],
       ix = [];
-    for (let j = 0; j < layers; j++) {
-      const a = j / layers;
-      for (let i = 0; i <= steps; i++) {
-        const u = i / steps,
-          offset = verts.length / 3;
-        const x = side * (6 + u * (132 - 6 * a + Math.cos(j * 13) * 0.86)),
-          z = -4 - 48 * u - 20 * a - 4 * Math.sin(Math.PI * u) - a * a * u * 7;
-        const y = 82 + Math.sin(j * 7) * 0.64;
-        for (const [dy, dz, c] of [
-          [0, 0, 0.46],
-          [0, -0.65, 1],
-          [-163 + 5 * a, -0.65, 0.93],
+    for (let j = 0; j < 32; j++) {
+      const a = j / 32,
+        tint = 0.84 + 0.12 * Math.sin(j * 1.13);
+      for (let i = 0; i <= 40; i++) {
+        const u = i / 40,
+          idx = verts.length / 3;
+        const grain =
+          0.32 * Math.sin(6 * u + j * 0.36) +
+          0.13 * Math.cos(12 * u + j * 0.19);
+        for (const [depth, c] of [
+          [0, tint * 0.84],
+          [0.46, tint],
+          [0.625, tint * 0.84],
         ]) {
           verts.push(
-            x * (dy < 0 ? 0.64 : 1),
-            y + dy,
-            (z + dz) * (dy < 0 ? 0.78 : 1),
+            side * (6 + u * (136 - 6 * a + grain)),
+            81 + grain,
+            -4 - 20 * a - depth - 6 * a * Math.sin(Math.PI * u),
           );
-          colors.push(c, c * 0.92, c * 0.76);
+          colors.push(c, c * 0.73, c * 0.41);
         }
         if (i)
-          for (let m = 0; m < (j === layers - 1 || j === 0 ? 2 : 1); m++) {
-            const b = offset + m;
+          for (let k = 0; k < 2; k++) {
+            const b = idx + k;
             ix.push(b - 3, b, b + 1, b - 3, b + 1, b - 2);
           }
       }
+      const end = verts.length / 3;
+      for (const d of [0, 0.625]) {
+        verts.push(side * (92 - 6 * a), -78, -4 - 20 * a - d);
+        colors.push(tint * 0.65, tint * 0.49, tint * 0.27);
+      }
+      ix.push(end - 3, end, end + 1, end - 3, end + 1, end - 1);
     }
     const block = new T.BufferGeometry();
     block.setIndex(ix);
     block.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
     block.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    block.computeVertexNormals();
-    // Seal the fore edge with a narrow visible cut for each sheet.
-    for (let k = 1; k < layers; k++) {
-      const b = (k * (steps + 1) + steps) * 3 + 1,
-        a = b - 3 * (steps + 1);
-      ix.push(a, b, b + 1, a, b + 1, a + 1);
+    mesh(
+      hinge,
+      block,
+      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
+    );
+    const spread = new T.PlaneGeometry(1, 1, 40, 2);
+    const { position, uv } = spread.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const u = uv.getX(i),
+        v = uv.getY(i);
+      position.setXYZ(
+        i,
+        side * (6 + u * (80 + 50 * v)),
+        159 * v - 78,
+        -24 - 6 * Math.sin(Math.PI * u),
+      );
     }
-    block.setIndex(ix);
-    block.computeVertexNormals();
-    const mat = stock.clone();
-    mat.vertexColors = true;
-    blocks.push(mesh(root, block, mat));
+    spread.computeVertexNormals();
+    mesh(hinge, spread, material);
   }
-  const pages = Array.from({ length: 14 }, (_, i) => {
-    const geo = new T.PlaneGeometry(1, 1, 28, 8);
-    const page = mesh(root, geo, i % 4 === 1 ? stock : material);
-    page.frustumCulled = false;
+  const pages = Array.from({ length: leafCount }, () => {
+    const geo = new T.PlaneGeometry(1, 1, 36, 10);
+    mesh(root, geo, material).frustumCulled = false;
     return geo;
   });
   return (t, open) => {
-    blocks.forEach((b, i) => (b.rotation.y = (i ? 1 : -1) * (1 - open) * 1.02));
     pages.forEach((geo, j) => {
-      const { position, uv } = geo.attributes;
-      const cycle = (t * 0.115 + j / 14) % 1;
-      const f =
-        cycle < 0.5
-          ? Math.min(1, cycle * 4.8)
-          : 1 - Math.min(1, (cycle - 0.5) * 4.8);
-      const turn = f * f * (3 - 2 * f),
-        rise = Math.sin(turn * Math.PI);
-      const angle = 0.33 + turn * (Math.PI - 0.66) + 0.016 * (j - 7);
-      for (let row = 0; row <= 8; row++) {
+      const turn = progress(t, j);
+      if (geo.userData.turn === turn && geo.userData.open === open) return;
+      Object.assign(geo.userData, { turn, open });
+      const rise = Math.sin(Math.PI * turn),
+        dir = 1 - 2 * turn;
+      const { position } = geo.attributes;
+      for (let row = 0; row <= 10; row++) {
+        const v = row / 10,
+          step = (135 - 50 * v) / 36;
         let x = 0,
-          z = -23 - j * 0.7;
-        const v = row / 8;
-        for (let i = 0; i <= 28; i++) {
-          const u = i / 28,
-            idx = row * 29 + i;
-          const theta =
-            angle +
-            (0.5 - turn) * (1.19 - u * 1.92) +
-            rise * (0.85 * Math.sin(u * 4 + t * 1.5 + j) + 0.42 * (v - 0.5));
+          z = -26 - (turn * j + (1 - turn) * (13 - j)) * 0.43;
+        for (let i = 0; i <= 36; i++) {
+          const u = i / 36;
+          const angle =
+            Math.PI * turn +
+            dir *
+              (0.39 + 0.47 * Math.cos(Math.PI * u) + 0.013 * (7 - j) * dir) +
+            rise * (0.79 * Math.cos(3.6 * u + turn * 2) + 0.29 * (v - 0.5));
           if (i) {
-            x += Math.cos(theta) * 4.95;
-            z -= Math.sin(theta) * 4.95;
+            x += step * Math.cos(angle);
+            z -= step * Math.sin(angle);
           }
           position.setXYZ(
-            idx,
-            x * open * (1 - 0.37 * v),
-            81 -
-              156 * v +
-              u * (4 + rise * 13 * Math.sin(v * 4 + u * 4 + t + j)),
-            z * (1 - 0.3 * v) - 4 * u * Math.cos(j) - u * (1 - open) * 112,
+            row * 37 + i,
+            x * open,
+            80 - 157 * v + u * rise * 6 * Math.sin(v * 4 + j),
+            z - u * (1 - open) * 108,
           );
         }
       }
