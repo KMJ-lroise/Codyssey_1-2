@@ -1,3 +1,7 @@
+import Interior from "../components/Interior";
+import { stops } from "../lib/map";
+import { Account } from "../hooks/useAccount";
+import { useContext } from "react";
 import Register from "../components/Register";
 import { Tile, CollectionHeading } from "../components/Collection";
 import { useMailLimit } from "../hooks/useMailLimit";
@@ -18,11 +22,17 @@ async function checked(q) {
 function Remote({ query, children, refresh }) {
   const [result, set] = useState(null),
     [error, warn] = useState(false);
+  const latest = useRef(0);
   function load() {
+    const job = ++latest.current;
     warn(false);
     query()
-      .then(set)
-      .catch(() => warn(true));
+      .then((rows) => {
+        if (job === latest.current) set(rows);
+      })
+      .catch(() => {
+        if (job === latest.current) warn(true);
+      });
   }
   useEffect(() => {
     load();
@@ -88,6 +98,12 @@ function InviteAddress({ address }) {
   );
 }
 function Admin() {
+  const { user } = useContext(Account);
+  if (user === undefined) return <Notice text="계정을 확인하고 있어요." />;
+  if (!user) return <Link to="/login">관리자로 로그인하기</Link>;
+  return <AdminPanel key={user.id} />;
+}
+function AdminPanel() {
   const [issuing, issue] = useState(false);
   const [only, pick] = useState(""),
     [mode, kind] = useState("열람용"),
@@ -106,7 +122,7 @@ function Admin() {
     }
   }
   return (
-    <Remote query={() => checked(db.rpc("allowed", { cap: "admin" }))}>
+    <Remote refresh query={() => checked(db.rpc("allowed", { cap: "admin" }))}>
       {(ok) =>
         !ok ? (
           <Notice text="관리자 권한이 필요합니다." />
@@ -604,19 +620,55 @@ export function Team({ item, uid }) {
     </Remote>
   );
 }
+function PublicNavigation({ artist, wanted }) {
+  const base = "/portfolio/" + artist;
+  return (
+    <div className="bar links">
+      <Link to={base}>← 전체 목록</Link>
+      <Remote
+        refresh
+        query={() =>
+          checked(
+            db
+              .rpc("showcase", { artist, wanted: null })
+              .select("id")
+              .order("id"),
+          )
+        }
+      >
+        {(rows) => {
+          const i = rows.findIndex((r) => r.id === wanted);
+          if (i < 0) return null;
+          return (
+            <>
+              {i > 0 && <Link to={base + "/" + rows[i - 1].id}>이전 작품</Link>}
+              <span>
+                {i + 1} / {rows.length}
+              </span>
+              {i < rows.length - 1 && (
+                <Link to={base + "/" + rows[i + 1].id}>다음 작품</Link>
+              )}
+            </>
+          );
+        }}
+      </Remote>
+    </div>
+  );
+}
 function SharedWork({ id, body, artist }) {
-  const dummy = useRef();
+  const finalPlayer = useRef();
   const [failed, fail] = useState(false);
+  const finalApi = body.finalFile || parseVideo(body.film) ? finalPlayer : null;
   useEffect(() => {
-    db.rpc("record_visit", { r: id }).then(() => {});
+    db.auth
+      .getSession()
+      .then(({ data }) => {
+        if (data.session) return db.rpc("record_visit", { r: id });
+      })
+      .catch(() => {});
   }, [id]);
   return (
-    <section
-      className="protected"
-      onCopy={(e) => e.preventDefault()}
-      onContextMenu={(e) => e.preventDefault()}
-      onDragStart={(e) => e.preventDefault()}
-    >
+    <section className="protected">
       <small>RE:FRAME · 무단 복제 및 배포 금지</small>
       <h2>{body.title}</h2>
       {body.byline && <small>글 · {body.byline}</small>}
@@ -631,6 +683,7 @@ function SharedWork({ id, body, artist }) {
             v &&
             ![
               "id",
+              "byline",
               "kind",
               "entries",
               "title",
@@ -649,7 +702,7 @@ function SharedWork({ id, body, artist }) {
         <Player
           key={body.finalFile || body.film}
           entry={{ link: body.film, video: body.finalFile }}
-          api={dummy}
+          api={finalPlayer}
           onError={() => fail(true)}
         />
       )}
@@ -661,59 +714,94 @@ function SharedWork({ id, body, artist }) {
               : false
           }
         >
-          {(ok) => (ok ? <Discussion record={id} owner={false} /> : null)}
+          {(ok) =>
+            ok ? (
+              <Discussion record={id} owner={false} finalApi={finalApi} />
+            ) : null
+          }
         </Remote>
       )}
       {!artist && (
-        <Discussion record={id} entries={body.entries} owner={false} />
+        <Discussion
+          record={id}
+          finalApi={finalApi}
+          entries={body.entries}
+          owner={false}
+        />
       )}
     </section>
   );
 }
 export function Shared({ artist, wanted }) {
+  const { user } = useContext(Account);
+  if (user === undefined) return <Notice text="접속 확인 중…" />;
   return (
     <Remote
+      key={user?.id || "guest"}
       refresh
       query={() =>
         checked(
-          db.rpc("showcase", {
-            artist: artist || null,
-            wanted: wanted || null,
-          }),
+          db
+            .rpc("showcase", {
+              artist: artist || null,
+              wanted: wanted || null,
+            })
+            .order("id"),
         )
       }
     >
       {(rows) => (
         <>
-          {artist && !wanted ? (
-            <CollectionHeading
-              kind="portfolio"
-              title="공개 작품"
-              count={rows.length}
-              total={rows.length}
+          {artist && !wanted && (
+            <Interior
+              place={stops[1]}
+              signed
+              works={rows.map((r) => ({ ...r.body, id: r.id }))}
+              publicOwner={artist}
             />
-          ) : !artist ? (
-            <h1>공동 작업 · {rows.length}</h1>
-          ) : null}
-          {!rows.length && <Notice text="열람 가능한 작품이 없습니다." />}
-          {artist && !wanted ? (
-            <div className="shelf portfolio">
-              {rows.map(({ id, body }) => (
-                <Tile
-                  key={id}
-                  item={body}
-                  to={"/portfolio/" + artist + "/" + id}
-                />
-              ))}
-            </div>
-          ) : (
-            <>
-              {artist && <Link to={"/portfolio/" + artist}>← 전체 목록</Link>}
-              {rows.map((row) => (
-                <SharedWork key={row.id} {...row} artist={artist} />
-              ))}
-            </>
           )}
+          <div
+            className={artist && !wanted ? "paper" : "sharedContent"}
+            tabIndex={-1}
+          >
+            {artist && !wanted && (
+              <div className="bar links">
+                <Link to="/">하늘섬</Link>
+                <Link to={user ? "/profile" : "/login"}>
+                  {user ? "마이페이지" : "로그인"}
+                </Link>
+              </div>
+            )}
+            {artist && !wanted ? (
+              <CollectionHeading
+                kind="portfolio"
+                title="공개 작품"
+                count={rows.length}
+                total={rows.length}
+              />
+            ) : !artist ? (
+              <h1>공동 작업 · {rows.length}</h1>
+            ) : null}
+            {!rows.length && <Notice text="열람 가능한 작품이 없습니다." />}
+            {artist && !wanted ? (
+              <div className="shelf portfolio">
+                {rows.map(({ id, body }) => (
+                  <Tile
+                    key={id}
+                    item={body}
+                    to={"/portfolio/" + artist + "/" + id}
+                  />
+                ))}
+              </div>
+            ) : (
+              <>
+                {artist && <PublicNavigation artist={artist} wanted={wanted} />}
+                {rows.map((row) => (
+                  <SharedWork key={row.id} {...row} artist={artist} />
+                ))}
+              </>
+            )}
+          </div>
         </>
       )}
     </Remote>
@@ -745,7 +833,7 @@ function FeedbackChart({ notes, label }) {
     </section>
   );
 }
-export function Discussion({ record, owner, entries = [] }) {
+export function Discussion({ record, owner, entries = [], finalApi }) {
   const api = useRef(),
     [request, seek] = useState(null),
     [version, pick] = useState(""),
@@ -847,7 +935,11 @@ export function Discussion({ record, owner, entries = [] }) {
                     seek={(seconds) => {
                       if (options.some((o) => o.id === n.version_id)) {
                         change(n.version_id);
-                        seek({ seconds });
+                        if (n.version_id === record) {
+                          if (finalApi?.current) finalApi.current.seek(seconds);
+                          else
+                            say("연결된 영상이 없거나 아직 준비되지 않았어요.");
+                        } else seek({ seconds });
                       }
                     }}
                   />{" "}
@@ -882,11 +974,13 @@ export function Discussion({ record, owner, entries = [] }) {
                   ))}
               </div>
             ))}
-          {active.id !== record && (
+          {(active.id !== record || finalApi) && (
             <button
               onClick={async () => {
                 try {
-                  let n = await api.current.time();
+                  let n = await (
+                    active.id === record ? finalApi : api
+                  ).current.time();
                   if (!Number.isFinite(n)) throw Error();
                   type((t) => t + " " + formatTime(n) + " ");
                 } catch {
@@ -929,6 +1023,12 @@ export function Discussion({ record, owner, entries = [] }) {
 }
 export default function Access() {
   const { token, username, id } = useParams();
+  if (db && username && !id)
+    return (
+      <main className="archive gallery">
+        <Shared artist={username} />
+      </main>
+    );
   return (
     <main className="archive">
       <div className="paper">

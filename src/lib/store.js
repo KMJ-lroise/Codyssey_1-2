@@ -6,6 +6,7 @@ export const db =
   url && key && !new URLSearchParams(location.search).has("demo")
     ? createClient(url, key)
     : null;
+export const publicArtist = db && import.meta.env.VITE_PUBLIC_ARTIST;
 export const today = (d = new Date()) =>
   [
     d.getFullYear(),

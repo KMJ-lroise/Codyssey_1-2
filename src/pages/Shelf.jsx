@@ -1,3 +1,4 @@
+import { Visibility } from "../components/Sharing";
 import {
   CollectionHeading,
   Tile,
@@ -226,6 +227,7 @@ export default function Shelf({
         <h1>{item.title}</h1>
         {item.byline && <small>글 · {item.byline}</small>}
         <Score value={item.score} />
+        {db && !portfolio && <Visibility item={item} uid={uid} />}
         <div className="numbers">
           <button
             aria-label="이전 작품"

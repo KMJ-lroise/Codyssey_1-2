@@ -12,7 +12,7 @@ import AccountCheck from "../components/AccountCheck";
 import { Shared } from "./Access";
 import { useState, useEffect } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { db } from "../lib/store";
+import { db, publicArtist } from "../lib/store";
 import useRecords from "../hooks/useRecords";
 import { Notice } from "../components/Fields";
 import Calendar from "./Calendar";
@@ -272,6 +272,8 @@ export default function Archive() {
   const [works, showcase] = useState([]);
   const page = path.split("/")[1];
   const place = stops.find((s) => s.path === path);
+  if (path === "/portfolio" && publicArtist && user === null)
+    return <Navigate replace to={"/portfolio/" + publicArtist} />;
   return (
     <main className={place ? "archive gallery" : "archive"}>
       {place && (

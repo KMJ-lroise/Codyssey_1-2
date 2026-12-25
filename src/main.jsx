@@ -16,6 +16,10 @@ import Controls from "./components/Controls";
 import useSettings, { Settings } from "./hooks/useSettings";
 import { pages } from "./lib/map";
 import "./style.css";
+function guard(event) {
+  if (!event.target.closest("input,textarea,[contenteditable=true]"))
+    event.preventDefault();
+}
 function App() {
   const account = useAccount(),
     s = useSettings(),
@@ -24,6 +28,9 @@ function App() {
     <div
       className={"app " + (s.motion ? "motion" : "")}
       data-sky={s.sky}
+      onCopy={guard}
+      onDragStart={guard}
+      onContextMenu={guard}
       onClick={(e) => {
         if (
           e.target.closest("a,button,summary") &&

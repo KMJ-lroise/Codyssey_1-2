@@ -49,7 +49,7 @@ insert into reframe_private.founder(email) values ('owner@example.com');
 
 ## React가 하는 일
 
-React 19, JavaScript, React Router, Vite, CSS, Supabase Auth·Postgres·Storage, idb-keyval, react-youtube, Vimeo Player를 씁니다.
+React 19, JavaScript, React Router, Vite, CSS, Three.js, Supabase Auth·Postgres·Storage, idb-keyval, react-youtube, Vimeo Player를 씁니다.
 
 - pages는 방, components는 여러 방에서 쓰는 가구, hooks는 반복되는 일을 모아 둔 도구예요. lib/store.js가 저장소를 선택합니다.
 - props는 부모가 건네는 쪽지예요. Field에 제목과 현재 값을 알려 줍니다. state는 바뀔 때 화면을 다시 그리게 하는 기억이에요. 입력하면 자식이 onChange로 부모 Editor에 알려 주고 새 값이 다시 내려와요.
@@ -59,7 +59,7 @@ React 19, JavaScript, React Router, Vite, CSS, Supabase Auth·Postgres·Storage,
 
 ## 로그인과 실제 저장소 점검
 
-1. [로그인 화면](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/login)에서 이메일을 입력하세요. 최신 메일의 Confirm email address 또는 Log In을 우클릭해 링크 주소를 복사한 후 로그인 화면에 붙여 넣으세요. 숫자가 온 경우 인증번호를 입력해도 됩니다. 이 주소를 공유하지 마세요. 이미 받은 유효한 메일은 발송 요청 없이 사용할 수 있어요. 60초는 중복 요청 방지 시간입니다. Supabase 기본 메일 발송 한도는 프로젝트 전체에서 시간당 2통입니다. 한도 초과 시 새 메일이 발송되지 않으므로 화면에 표시된 예상 시각 이후 한 번만 요청하세요. 관리자와 승인된 회원은 로그인한 후 마이페이지에서 비밀번호를 설정해 다음부터 메일 없이 로그인할 수 있어요.
+1. [로그인 화면](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/login)에서 아이디 또는 이메일과 비밀번호로 로그인하세요. 비밀번호를 잊었다면 **이메일 인증으로 로그인**을 선택하고 이메일을 입력하세요. 최신 메일의 Confirm email address 또는 Log In을 우클릭해 링크 주소를 복사한 후 로그인 화면에 붙여 넣으세요. 숫자가 온 경우 인증번호를 입력해도 됩니다. 이 주소를 공유하지 마세요. 이미 받은 유효한 메일은 발송 요청 없이 사용할 수 있어요. 60초는 중복 요청 방지 시간입니다. Supabase 기본 메일 발송 한도는 프로젝트 전체에서 시간당 2통입니다. 한도 초과 시 새 메일이 발송되지 않으므로 화면에 표시된 예상 시각 이후 한 번만 요청하세요. 관리자와 승인된 회원은 로그인한 후 마이페이지에서 비밀번호를 설정해 다음부터 메일 없이 로그인할 수 있어요.
 2. [마이페이지](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/profile)에서 계정 권한을 확인하세요. 관리자와 개인 기록 권한이 있는 회원에게 **내 저장소 점검**이 나타납니다.
 3. **저장소 점검 시작**을 누르고 결과가 나올 때까지 기다리세요. 새 비공개 기록과 작은 시험 파일을 만들어 검사하고 시험 자료만 지웁니다. 브라우저를 닫거나 연결이 끊기면 시험 자료가 남을 수 있습니다.
 4. npm test는 연습용 데이터베이스와 가짜 서버 응답을 써서 권한과 정리 동작을 확인합니다. 실제 계정의 점검 결과는 마이페이지에 표시됩니다.
@@ -86,3 +86,11 @@ React 19, JavaScript, React Router, Vite, CSS, Supabase Auth·Postgres·Storage,
 기존 Supabase 설정 후 `supabase/identity.sql`을 한 번 적용합니다. 아이디 로그인은 `supabase functions deploy artist-login --no-verify-jwt`로 배포합니다. 이 함수는 로그인 전 호출되며 Supabase Auth로 비밀번호를 직접 확인합니다. 서비스 역할 키는 서버에서만 사용합니다.
 
 신규 회원은 관리자가 발급한 회원가입 링크로 이메일을 인증합니다. 인증한 이메일을 그대로 쓰거나 3~32자의 별도 아이디를 정할 수 있습니다. 비밀번호는 12자 이상입니다. 이름은 접근 관리에 사용하고 게시물에는 닉네임을 표시합니다. 가입 후에는 관리자가 승인한 권한만 쓸 수 있습니다. 이메일 인증 직후 아이디, 이름, 닉네임, 비밀번호를 한 번에 등록합니다. 로그인 후 비밀번호는 마이페이지에서 변경합니다.
+
+## 천문대에 작품 걸기
+
+1. 내 영상 기록에서 작품을 열고 표지를 넣어요. **내 포트폴리오 미리보기에 추가**를 체크하면 로그인한 내 천문대에만 추가됩니다.
+2. 다른 사람도 보게 하려면 **공개 범위와 기간**에서 게시물과 표지 이미지의 공개 범위를 각각 선택하세요. 전체 공개로 저장하면 상세 화면에서 공개 주소를 복사할 수 있어요. 초대 공개 작품은 관리자에게 받은 초대 권한이나 회원 열람 권한이 있어야 보여요.
+3. 방문자는 메뉴의 **공개 작품**에서 볼 수 있는 기록만 확인해요. 크리스털은 한 번에 여섯 개씩 표시됩니다. 표지 공개를 허용하지 않으면 해당 자리가 투명해요. 사진을 누르면 상세 화면이 열립니다.
+4. 다른 환경에 설치할 때는 마이페이지의 공개 페이지 주소에서 마지막 사용자 번호를 복사해 .env의 VITE_PUBLIC_ARTIST에 넣고 다시 빌드하세요. 이 값은 대표 전시 주소를 정합니다. 접근 권한은 Supabase가 확인합니다.
+5. 기간은 한국 시간 기준으로 시작 시각부터 종료 시각 직전까지입니다. 기간이 끝나면 일반 방문자와 초대 방문자의 새 열람 요청이 거절됩니다. 이미 열어 둔 목록은 창으로 돌아오거나 30초마다 다시 확인해요. 기존에 발급한 파일 주소는 최대 5분간 유효할 수 있어요. 공동 작업 권한은 별도로 관리해 주세요.

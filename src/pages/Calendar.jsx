@@ -8,7 +8,7 @@ export default function Calendar({ rows }) {
   const [y, m] = day.split("-").map(Number);
   const items = rows.flatMap((x) => [
     x,
-    ...x.entries.map((e) => ({
+    ...(x.entries || []).map((e) => ({
       ...x,
       date: e.date,
       note: e.id,

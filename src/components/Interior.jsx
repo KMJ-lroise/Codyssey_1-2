@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useMedia } from "./Fields";
 import Pages from "./Pages";
 import { useContext, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Settings } from "../hooks/useSettings";
 import { stops } from "../lib/map";
 import "./interior.css";
@@ -19,17 +19,26 @@ const facets = [
   [507, 483, 188, 154, "507,540 695,483 613,637"],
   [753, 503, 223, 141, "753,586 790,509 824,503 976,550 851,644"],
 ];
-function Gem({ item, slot, selected }) {
+function Gem({ item, slot, selected, visit }) {
   const url = useMedia(item.cover);
   const [x, y, width, height, points] = facets[slot];
   const [broken, fail] = useState("");
   if (!url || url === broken) return null;
   return (
-    <g>
+    <g
+      role="link"
+      tabIndex={0}
+      aria-label={item.title + " 상세 보기"}
+      onClick={visit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") visit();
+      }}
+    >
       <clipPath id={"gem" + slot}>
         <polygon points={points} />
       </clipPath>
       <image
+        style={{ pointerEvents: "visiblePainted", cursor: "pointer" }}
         href={url}
         x={x}
         y={y}
@@ -46,7 +55,10 @@ function Gem({ item, slot, selected }) {
     </g>
   );
 }
-export default function Interior({ place, signed, works }) {
+export default function Interior({ place, signed, works, publicOwner }) {
+  const navigate = useNavigate();
+  const visit = (item) =>
+    navigate("/portfolio/" + (publicOwner || "preview") + "/" + item.id);
   const { motion } = useContext(Settings);
   const stage = useRef(null),
     index = stops.indexOf(place);
@@ -107,7 +119,11 @@ export default function Interior({ place, signed, works }) {
       />
       {work && (
         <>
-          <svg className="facets" viewBox="0 0 1586 992" aria-hidden="true">
+          <svg
+            className="facets"
+            viewBox="0 0 1586 992"
+            aria-label="작품별 크리스털"
+          >
             {works
               .slice(
                 Math.floor((slide % works.length) / 6) * 6,
@@ -121,6 +137,7 @@ export default function Interior({ place, signed, works }) {
                       item={item}
                       slot={slot}
                       selected={work === item}
+                      visit={() => visit(item)}
                     />
                   ),
               )}
@@ -160,7 +177,7 @@ export default function Interior({ place, signed, works }) {
             ←
           </Link>
           <button onClick={open}>
-            {place.name}
+            {publicOwner ? "공개 작품" : place.name}
             {signed ? " 보기" : " 로그인"}　↓
           </button>
           <Link to={stops[(index + 1) % 3].path} aria-label="다음 공간">

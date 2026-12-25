@@ -1,3 +1,4 @@
+import { publicArtist } from "../lib/store";
 import { Account } from "../hooks/useAccount";
 import { useContext } from "react";
 import { Settings } from "../hooks/useSettings";
@@ -78,6 +79,9 @@ export default function Controls() {
             {[
               ["/", "하늘섬"],
               ...stops.map((x) => [x.path, x.name]),
+              ...(publicArtist
+                ? [["/portfolio/" + publicArtist, "공개 작품"]]
+                : []),
               ...Object.entries(extras).filter(([path]) => {
                 if (path === "/profile") return !!user;
                 if (path === "/admin") return admin;

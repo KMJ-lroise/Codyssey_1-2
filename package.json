@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/policy.mjs && node tests/diagnose.mjs && node tests/email.mjs && node tests/files.mjs"
+    "test": "node tests/policy.mjs && node tests/diagnose.mjs && node tests/email.mjs && node tests/files.mjs && node tests/visibility.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",
