@@ -2,7 +2,7 @@ import { publicArtist } from "../lib/store";
 import { Account } from "../hooks/useAccount";
 import { useContext } from "react";
 import { Settings } from "../hooks/useSettings";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { extras, stops } from "../lib/map";
 const symbols = {
   자동: "M12 5v7l5 3 M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0",
@@ -30,14 +30,26 @@ function Icon({ name }) {
   );
 }
 export default function Controls() {
+  const navigate = useNavigate();
   const onMap = useLocation().pathname === "/";
   const s = useContext(Settings),
     { user, admin } = useContext(Account);
   return (
     <header>
       <Link to="/" className="logo">
-        RE:FRAME
+        Frame 하늘섬
       </Link>
+      {!onMap && (
+        <button
+          className="backTrail"
+          aria-label="뒤로가기"
+          onClick={() =>
+            window.history.state?.idx > 0 ? navigate(-1) : navigate("/")
+          }
+        >
+          ← <span>뒤로가기</span>
+        </button>
+      )}
       <div className="times">
         {Object.keys(symbols)
           .slice(0, 5)

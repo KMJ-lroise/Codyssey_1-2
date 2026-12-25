@@ -79,7 +79,6 @@ export default function Interior({ place, signed, works, publicOwner }) {
     work = index === 1 && works[slide % works.length];
   const still = useRef(null);
   useEffect(() => {
-    if (index === 1) return;
     let alive = true,
       stop;
     const img = preloadRoom(index);
@@ -132,9 +131,6 @@ export default function Interior({ place, signed, works, publicOwner }) {
           </>
         )}
       </div>
-      <Link className="roomBack" to="/">
-        ← 하늘섬
-      </Link>
       <div className="embers" aria-hidden="true">
         {Array.from({ length: 43 }, (_, i) => (
           <i

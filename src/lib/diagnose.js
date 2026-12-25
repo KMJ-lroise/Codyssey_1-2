@@ -8,7 +8,7 @@ export async function diagnose(client, uid, progress) {
   const body = {
     kind: "reviews",
     id: key,
-    title: "RE:FRAME 연결 점검",
+    title: "Frame 하늘섬 연결 점검",
     date: new Date().toISOString().slice(0, 10),
     access: "비공개",
     text: "임시 기록",
@@ -72,7 +72,7 @@ export async function diagnose(client, uid, progress) {
       try {
         await check(table().delete().match(match).select("id").single());
       } catch {
-        errors.push("목록에서 RE:FRAME 연결 점검 기록을 확인해 주세요.");
+        errors.push("목록에서 Frame 하늘섬 연결 점검 기록을 확인해 주세요.");
       }
   }
   return errors;

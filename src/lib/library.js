@@ -48,42 +48,7 @@ export function ribbon(scene, covers, refresh) {
     pen.fillText(["✧", "☾", "✴"][i % 3], x + 101, 128);
   }
   const slots = Math.min(count, covers.length);
-  if (!slots) {
-    const still = new Image();
-    still.onload = () => {
-      if (dead) return;
-      // Rectify the photographed frames along the curl of the illustrated strip.
-      const frames = [
-        [1040, 1170, 386, 355, 449, 427],
-        [1184, 1279, 358, 388, 433, 458],
-        [1296, 1371, 395, 416, 464, 476],
-        [1383, 1454, 421, 424, 480, 480],
-        [1466, 1517, 424, 405, 473, 458],
-        [939, 1020, 446, 391, 504, 449],
-      ];
-      for (let n = 0; n < count; n++) {
-        const [x, x1, y, y1, b, b1] = frames[n % frames.length];
-        for (let j = 0; j < 242; j++) {
-          const f = j / 242,
-            top = y + (y1 - y) * f;
-          pen.drawImage(
-            still,
-            x + (x1 - x) * f,
-            top,
-            1,
-            b + (b1 - b) * f - top,
-            n * 256 + 7 + j,
-            30,
-            1,
-            164,
-          );
-        }
-      }
-      map.needsUpdate = true;
-      refresh();
-    };
-    still.src = art;
-  }
+  if (!slots) return paintedFilm(scene, refresh, map);
   for (let n = 0; n < slots; n++)
     (async () => {
       let url;
@@ -258,70 +223,7 @@ export function flyingBooks(scene) {
     });
 }
 // Curl each leaf from its bound edge. The page length is preserved along the arc.
-export function leaves(root, material, pivots) {
-  // The cut edges share each board's local frame, including during opening.
-  for (const [hinge, side] of pivots) {
-    const verts = [],
-      colors = [],
-      ix = [];
-    for (let j = 0; j < 32; j++) {
-      const a = j / 32,
-        tint = 0.84 + 0.12 * Math.sin(j * 1.13);
-      for (let i = 0; i <= 40; i++) {
-        const u = i / 40,
-          idx = verts.length / 3;
-        const grain =
-          0.32 * Math.sin(6 * u + j * 0.36) +
-          0.13 * Math.cos(12 * u + j * 0.19);
-        for (const [depth, c] of [
-          [0, tint * 0.84],
-          [0.46, tint],
-          [0.625, tint * 0.84],
-        ]) {
-          verts.push(
-            side * (6 + u * (136 - 6 * a + grain)),
-            81 + grain,
-            -4 - 20 * a - depth - 6 * a * Math.sin(Math.PI * u),
-          );
-          colors.push(c, c * 0.73, c * 0.41);
-        }
-        if (i)
-          for (let k = 0; k < 2; k++) {
-            const b = idx + k;
-            ix.push(b - 3, b, b + 1, b - 3, b + 1, b - 2);
-          }
-      }
-      const end = verts.length / 3;
-      for (const d of [0, 0.625]) {
-        verts.push(side * (92 - 6 * a), -78, -4 - 20 * a - d);
-        colors.push(tint * 0.65, tint * 0.49, tint * 0.27);
-      }
-      ix.push(end - 3, end, end + 1, end - 3, end + 1, end - 1);
-    }
-    const block = new T.BufferGeometry();
-    block.setIndex(ix);
-    block.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
-    block.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    mesh(
-      hinge,
-      block,
-      new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }),
-    );
-    const spread = new T.PlaneGeometry(1, 1, 40, 2);
-    const { position, uv } = spread.attributes;
-    for (let i = 0; i < position.count; i++) {
-      const u = uv.getX(i),
-        v = uv.getY(i);
-      position.setXYZ(
-        i,
-        side * (6 + u * (80 + 50 * v)),
-        159 * v - 78,
-        -24 - 6 * Math.sin(Math.PI * u),
-      );
-    }
-    spread.computeVertexNormals();
-    mesh(hinge, spread, material);
-  }
+export function leaves(root, material) {
   const pages = Array.from({ length: leafCount }, () => {
     const geo = new T.PlaneGeometry(1, 1, 36, 10);
     mesh(root, geo, material).frustumCulled = false;
@@ -339,13 +241,13 @@ export function leaves(root, material, pivots) {
         const v = row / 10,
           step = (135 - 50 * v) / 36;
         let x = 0,
-          z = -26 - (turn * j + (1 - turn) * (13 - j)) * 0.43;
+          z = -6 - (turn * j + (1 - turn) * (24 - j)) * 0.38;
         for (let i = 0; i <= 36; i++) {
           const u = i / 36;
           const angle =
             Math.PI * turn +
             dir *
-              (0.39 + 0.47 * Math.cos(Math.PI * u) + 0.013 * (7 - j) * dir) +
+              (0.446 + 0.45 * Math.cos(Math.PI * u) + 0.006 * (12 - j) * dir) +
             rise * (0.79 * Math.cos(3.6 * u + turn * 2) + 0.29 * (v - 0.5));
           if (i) {
             x += step * Math.cos(angle);
@@ -362,5 +264,71 @@ export function leaves(root, material, pivots) {
       position.needsUpdate = true;
       geo.computeVertexNormals();
     });
+  };
+}
+// Top and bottom edge samples of the actual twisting film in the 1672×941 plate.
+function paintedFilm(scene, refresh, unused) {
+  unused.dispose();
+  let live = true;
+  const map = new T.TextureLoader().load(art, () => {
+    if (live) refresh();
+  });
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 8;
+  const edge = [
+    [775, 538, 782, 595],
+    [838, 515, 842, 581],
+    [914, 459, 924, 546],
+    [993, 380, 1003, 484],
+    [1068, 344, 1077, 462],
+    [1147, 332, 1153, 457],
+    [1225, 344, 1238, 467],
+    [1314, 374, 1322, 490],
+    [1400, 396, 1405, 503],
+    [1482, 398, 1484, 492],
+    [1541, 382, 1540, 469],
+    [1561, 365, 1556, 445],
+    [1520, 327, 1512, 389],
+    [1450, 308, 1446, 360],
+    [1382, 309, 1380, 350],
+    [1344, 306, 1343, 342],
+    [1370, 285, 1372, 316],
+    [1450, 269, 1450, 296],
+    [1540, 246, 1541, 273],
+    [1583, 218, 1584, 244],
+    [1542, 197, 1540, 216],
+    [1470, 195, 1472, 213],
+    [1430, 211, 1430, 225],
+  ];
+  const curves = [0, 2].map(
+    (k) =>
+      new T.CatmullRomCurve3(edge.map((p) => new T.Vector3(p[k], p[k + 1], 0))),
+  );
+  const geo = new T.PlaneGeometry(1, 1, 264, 1);
+  const { position, uv } = geo.attributes;
+  const coords = [];
+  for (let i = 0; i < position.count; i++) {
+    const f = uv.getX(i),
+      p = curves[1 - uv.getY(i)].getPoint(f);
+    uv.setXY(i, p.x / 1672, 1 - p.y / 941);
+    coords.push([(p.x - 502) * 0.5, (612 - p.y) * 0.5, f]);
+  }
+  const mat = new T.MeshBasicMaterial({ map, side: T.DoubleSide });
+  mesh(scene, geo, mat).frustumCulled = false;
+  return {
+    dispose() {
+      live = false;
+    },
+    draw(t) {
+      coords.forEach(([x, y, f], i) =>
+        position.setXYZ(
+          i,
+          x + 6 * Math.sin(t * 0.45 - f * 8),
+          y + 10 * Math.sin(t * 0.54 - f * 11),
+          -80 - f * 160,
+        ),
+      );
+      position.needsUpdate = true;
+    },
   };
 }

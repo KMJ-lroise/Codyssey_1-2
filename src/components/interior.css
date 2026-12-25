@@ -1002,3 +1002,9 @@ svg.instrument {
 .interior:is(.reviews, .portfolio)::after {
   display: none;
 }
+.brassOrbit {
+  width: 20.833333%;
+  height: 25%;
+  filter: var(--filter, none);
+  animation: none;
+}

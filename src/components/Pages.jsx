@@ -51,7 +51,7 @@ function leaf(parent, material, w, h) {
 }
 // Map the two different gilt boards and rounded spine directly from the library artwork.
 function binding(parent, material, side) {
-  const geo = new T.PlaneGeometry(1, 1, 40, 28);
+  const geo = new T.PlaneGeometry(1, 1, 164, 112);
   const { position, uv } = geo.attributes;
   for (let i = 0; i < position.count; i++) {
     const u = uv.getX(i),
@@ -64,9 +64,9 @@ function binding(parent, material, side) {
       const upper =
         (right ? 619 : 621) - (right ? 68 : 74) * f - 5 * Math.sin(pi * f);
       const lower =
-        (right ? 768 : 765) - (right ? 60 : 53) * f - 9 * Math.sin(pi * f);
+        (right ? 762 : 761) - (right ? 57 : 55) * f - 9 * Math.sin(pi * f);
       const topX = right ? 535 + 255 * f : 454 - 254 * f;
-      const baseX = right ? 536 + 169 * f : 470 - 170 * f;
+      const baseX = right ? 538 + 166 * f : 467 - 164 * f;
       s = baseX + (topX - baseX) * v;
       t = lower + (upper - lower) * v;
       x = side * (8 + (91 + 52 * v) * f);
@@ -74,10 +74,10 @@ function binding(parent, material, side) {
       z = 4 + 2 * Math.sin(f * pi);
     } else {
       x = 10.3 * (2 * u - 1);
-      y = (v - 0.5) * 170;
+      y = (v - 0.5) * 164 + 3;
       z = 5 + 7 * Math.sin(pi * u);
       s = 483 - 15 * v + (42 + 21 * v) * u;
-      t = 778 - 149 * v + 4 * Math.sin(pi * u);
+      t = 771 - 142 * v + 4 * Math.sin(pi * u);
     }
     position.setXYZ(i, x, y, z);
     uv.setXY(i, s / 1672, 1 - t / 941);
@@ -93,11 +93,13 @@ function volume(view) {
   const jacket = new T.MeshPhongMaterial({
     map: engraved,
     bumpMap: engraved,
-    bumpScale: 0.64,
+    bumpScale: 1.9,
+    displacementMap: engraved,
+    displacementScale: 1.28,
     specularMap: engraved,
     emissiveMap: engraved,
     emissive: 0x98704a,
-    specular: 0x39200e,
+    specular: 0x9d6730,
     shininess: 48,
     side: T.DoubleSide,
   });
@@ -134,8 +136,8 @@ function volume(view) {
     batch(hinge);
   }
   binding(root, jacket, 0);
-  tube(root, leather, 0, 0, -1, 11, 170);
-  for (const y of [-84, -77, -49, 45, 75, 84])
+  tube(root, leather, 0, 1, -1, 10, 164);
+  for (const y of [-79, -73, -49, 45, 75, 82])
     tube(root, gold, 0, y, -1, 11.5, 1.7);
   aura(root, 0, 94, 7, 145, 0xffcf67, 0.13);
   for (const s of [-1, 1]) {
@@ -149,10 +151,10 @@ function volume(view) {
     const path = [];
     for (let i = 0; i <= 160; i++) {
       const f = i / 160,
-        a = f * 4.2 + j * 2.24;
+        a = f * 2 * pi + j * 2.24;
       const x = (163 + 17 * j) * Math.cos(a),
-        y = -48 + 32 * j + 45 * Math.sin(a),
-        z = 75 * Math.sin(a) - 10;
+        y = -48 + 32 * j + (35 + j * 12) * Math.sin(a + j * 0.4),
+        z = 108 * Math.sin(a) - 10;
       path.push(new T.Vector3(x, y, z));
       if (i % 13 === 0) aura(motes, x, y, z, 6 + (i % 11), 0xffc347, 0.58);
     }
@@ -167,8 +169,26 @@ function volume(view) {
       }),
     );
     motes.add(line);
+    const orbit = new T.CatmullRomCurve3(path.slice(0, -1), true);
+    for (const [r, opacity] of [
+      [0.38, 0.64],
+      [1.3, 0.16],
+      [3, 0.05],
+    ]) {
+      mesh(
+        motes,
+        new T.TubeGeometry(orbit, 160, r, 5, true),
+        new T.MeshBasicMaterial({
+          color: 0xffb434,
+          transparent: true,
+          depthWrite: false,
+          blending: T.AdditiveBlending,
+          opacity,
+        }),
+      );
+    }
   }
-  const turn = leaves(root, vellum, pivots);
+  const turn = leaves(root, vellum);
   const floating = Array.from({ length: 18 }, (_, i) => {
     const w = 23 + ((i * 13) % 28);
     return leaf(view.scene, vellum, w, w * 1.32);
@@ -178,7 +198,24 @@ function volume(view) {
   const fire = new T.PointLight(0xffbf63, 1400, 320);
   fire.position.set(0, 105, 40);
   root.add(fire);
+  const lights = [];
+  root.traverse((o) => {
+    if (o.isSprite || o.parent === motes)
+      lights.push([o.material, o.material.opacity]);
+  });
   return (time, enter) => {
+    lights.forEach(
+      ([mat, strength], i) =>
+        (mat.opacity = Math.min(
+          0.96,
+          strength *
+            (1.12 +
+              0.48 * Math.sin(time * (1.25 + (i % 7) * 0.17) + i * 2.71) +
+              0.22 * Math.sin(time * 2.1 + i)),
+        )),
+    );
+    fire.intensity = 1650 + 620 * Math.sin(time * 1.48);
+    jacket.emissiveIntensity = 1.1 + 0.23 * Math.sin(time * 1.48);
     const t = enter ? time : time + 3;
     const open = enter ? ease((t - 0.25) / 0.94) : 1;
     const settle = enter ? ease((t - 2.05) / 0.91) : 0;
@@ -237,8 +274,8 @@ export default function Pages({ motion, enter = false, covers = [] }) {
   useEffect(() => {
     const el = ref.current;
     let resolution = Math.min(
-      1.55,
-      Math.max(0.8, (el.clientWidth * devicePixelRatio) / 1120),
+      2.4,
+      Math.max(1.55, (el.clientWidth * devicePixelRatio) / 1120),
     );
     const view = stage(el, 1120, 600, resolution);
     if (!view) {
@@ -259,8 +296,8 @@ export default function Pages({ motion, enter = false, covers = [] }) {
     function update(now) {
       if (motion && previous && !document.hidden) {
         slow = now - previous > 39 ? slow + 1 : Math.max(0, slow - 1);
-        if (slow > 8 && resolution > 1.12) {
-          resolution = Math.max(1.12, resolution * 0.82);
+        if (slow > 8 && resolution > 1.52) {
+          resolution = Math.max(1.52, resolution * 0.82);
           view.resize(resolution);
           slow = 0;
         }

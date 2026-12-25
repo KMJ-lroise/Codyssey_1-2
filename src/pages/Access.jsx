@@ -669,7 +669,7 @@ function SharedWork({ id, body, artist }) {
   }, [id]);
   return (
     <section className="protected">
-      <small>RE:FRAME · 무단 복제 및 배포 금지</small>
+      <small>Frame 하늘섬 · 무단 복제 및 배포 금지</small>
       <h2>{body.title}</h2>
       {body.byline && <small>글 · {body.byline}</small>}
       {body.cover && (

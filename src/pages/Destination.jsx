@@ -10,7 +10,7 @@ export default function Destination({ name }) {
       style={{ "--pos": (stop?.focus ?? 50) + "%" }}
     >
       <article>
-        <small>✦　{stop?.place || (name ? "RE:FRAME" : "404")}　✦</small>
+        <small>✦　{stop?.place || (name ? "Frame 하늘섬" : "404")}　✦</small>
         <h1>{name || "길을 잃으셨나요?"}</h1>
         <p>
           {!name

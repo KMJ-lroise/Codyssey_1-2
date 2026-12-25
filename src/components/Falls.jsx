@@ -1,5 +1,5 @@
 import { express } from "../lib/express";
-import skyUrl from "../sky.webp";
+
 import { train } from "../lib/railway";
 import { waterfall } from "../lib/cascade";
 import Orrery from "./Orrery";
@@ -12,18 +12,18 @@ import projector from "../projector.webp";
 
 // Each curve describes the lip, vertical drop, width and bend of a painted cascade.
 const falls = [
-  [787, 134, 56, 9, -2],
+  [787, 134, 62, 9, -2],
   [852, 143, 32, 6, 2],
-  [530, 510, 46, 13, 8],
-  [549, 511, 42, 9, 6],
-  [472, 730, 114, 24, 7],
-  [493, 732, 106, 10, 9],
-  [590, 698, 92, 16, 7],
-  [853, 529, 89, 25, 2],
-  [1076, 736, 163, 36, -12],
-  [1105, 741, 141, 10, -9],
-  [1241, 776, 105, 22, -13],
-  [1260, 772, 85, 10, -10],
+  [530, 510, 64, 13, 8],
+  [549, 511, 59, 9, 6],
+  [472, 730, 157, 24, 7],
+  [493, 732, 142, 10, 9],
+  [590, 698, 130, 16, 7],
+  [853, 529, 143, 25, 2],
+  [1076, 736, 204, 36, -12],
+  [1105, 741, 178, 10, -9],
+  [1241, 776, 154, 22, -13],
+  [1260, 772, 134, 10, -10],
 ];
 function sheet() {
   const c = document.createElement("canvas");
@@ -78,15 +78,13 @@ export default function Falls({ trip }) {
   useEffect(() => () => engine.current?.dispose(), []);
   const began = useRef(performance.now());
   const fade = useRef(null);
-  const backdrop = useRef(null),
-    still = useRef(null),
+  const still = useRef(null),
     ref = useRef(null),
     { motion, sky } = useContext(Settings);
   useEffect(() => {
     const el = ref.current,
       base = el.parentElement.querySelector("img");
-    const skyImage = new Image();
-    skyImage.src = skyUrl;
+
     const plate = new Image();
     plate.src = plateUrl;
     let model,
@@ -95,11 +93,11 @@ export default function Falls({ trip }) {
       dead = false;
     const night = sky === "밤";
     if (!night && window.OffscreenCanvas)
-      prepareNight([base, plate, skyImage]).catch(() => {});
+      prepareNight([base, plate]).catch(() => {});
     Promise.all([
       base.decode(),
       plate.decode(),
-      night ? prepareNight([base, plate, skyImage]) : null,
+      night ? prepareNight([base, plate]) : null,
     ])
       .then(([, , dark]) => {
         if (dead) return;
@@ -122,26 +120,6 @@ export default function Falls({ trip }) {
               "M0 717 Q150 708 280 711 L365 818 Q470 922 760 989 L760 1024 H0 Z",
             );
         }
-        skyImage
-          .decode()
-          .then(() => {
-            if (dead) return;
-            const skyLayer = backdrop.current.getContext("2d");
-            skyLayer.clearRect(0, 0, 1536, 1024);
-            skyLayer.save();
-            skyLayer.fillStyle = "white";
-            skyLayer.filter = "blur(6px)";
-            skyLayer.fill(
-              new Path2D(
-                "M699 301 L721 201 L787 198 Q872 110 935 194 L982 198 L994 287 L946 320 L925 313 Q858 399 765 323 L710 312Z",
-              ),
-            );
-            skyLayer.filter = "none";
-            skyLayer.globalCompositeOperation = "source-in";
-            skyLayer.drawImage(dark ? dark[2] : skyImage, 0, 0);
-            skyLayer.restore();
-          })
-          .catch(() => {});
         const start = began.current;
         const ratio =
           window.devicePixelRatio > 1 && navigator.deviceMemory >= 4 ? 1.5 : 1;
@@ -155,9 +133,36 @@ export default function Falls({ trip }) {
           const veil = fade.current;
           veil.getContext("2d").drawImage(fixed, 0, 0, 1536, 1024);
           veil.animate([{ opacity: 1 }, { opacity: 0 }], {
-            duration: 1150,
+            duration: 1850,
             easing: "ease-in-out",
           });
+        }
+        // Fill the two pendant positions with cloud cover from the same sky.
+        for (const [x, y, r, h, dx, dy] of [
+          [41, 924, 24, 59, 72, 37],
+          [1490, 822, 27, 64, -114, 60],
+        ]) {
+          const fog = document.createElement("canvas");
+          fog.width = r * 2;
+          fog.height = h * 2;
+          const f = fog.getContext("2d");
+          f.drawImage(
+            source,
+            x - r + dx,
+            y - h + dy,
+            r * 2,
+            h * 2,
+            0,
+            0,
+            r * 2,
+            h * 2,
+          );
+          f.globalCompositeOperation = "destination-in";
+          f.filter = "blur(2px)";
+          f.beginPath();
+          f.ellipse(r, h, r, h, 0, 0, Math.PI * 2);
+          f.fill();
+          b.drawImage(fog, x - r, y - h);
         }
         fixed.width = 1536;
         fixed.height = 1024;
@@ -204,14 +209,8 @@ export default function Falls({ trip }) {
         width="1536"
         height="1024"
       />
-      <canvas
-        ref={backdrop}
-        className="atmos ringBackdrop"
-        width="1536"
-        height="1024"
-        aria-hidden="true"
-      />
-      {trip === 1 && <Orrery />}
+      {trip === 1 && <Orrery source={still} />}
+      <div className="sunwash" />
       <div
         className="projector"
         style={{ backgroundImage: "url(" + projector + ")" }}

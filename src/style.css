@@ -458,3 +458,107 @@ article a {
     transform: rotateY(-180deg);
   }
 }
+@font-face {
+  font-family: SkySerif;
+  src: url("./fonts/Sky.woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: FrameSerif;
+  src: url("./fonts/Frame.woff2");
+  font-display: swap;
+}
+.app header .logo {
+  font-family: FrameSerif, SkySerif, serif;
+  font-weight: normal;
+  white-space: nowrap;
+  color: #fff1c4;
+  letter-spacing: 0.012em;
+  text-shadow: 0 0 12px #ffbd5c88;
+  background: linear-gradient(145deg, #172849, #201a3e);
+  border: 1px solid #ffdb935e;
+}
+.app:not(:has(.archive)) .logo {
+  width: 18%;
+  font-size: 2.28cqw;
+}
+.app:has(.archive) header .logo {
+  margin-right: 0;
+}
+header .backTrail {
+  background: #172444;
+  color: #fff1cf;
+  border: 1px solid #ffdb9360;
+  border-radius: 30px;
+  padding: 0 15px;
+  white-space: nowrap;
+  margin-right: auto;
+}
+@media (max-width: 720px) {
+  .app:not(:has(.archive)) .logo {
+    width: 147px;
+    font-size: 19px;
+  }
+  .backTrail span {
+    display: none;
+  }
+  .app:has(.archive) header .logo {
+    font-size: 17px;
+    width: 123px;
+  }
+  .app:has(.archive) header {
+    gap: 5px;
+    padding: 0 2%;
+  }
+  header .backTrail {
+    padding: 0 9px;
+  }
+}
+.app .world:after,
+.app .world:not(.visiting1):before {
+  display: none;
+}
+.app .sunwash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: overlay;
+}
+.sunwash:before,
+.sunwash:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.sunwash:before {
+  background: linear-gradient(#40bfff96, #fff4ba5c);
+}
+.sunwash:after {
+  background: linear-gradient(#df6849b5, #ff872bfd 39%, #ff8036be);
+}
+[data-sky="낮"] .sunwash:before,
+[data-sky="노을"] .sunwash:after {
+  opacity: 1;
+}
+.app[data-sky="노을"] {
+  --filter: brightness(1.04) saturate(1.42) sepia(0.42);
+}
+.app[data-sky="낮"] {
+  --filter: brightness(1.13) saturate(1.1) sepia(0);
+}
+.app:is([data-sky="새벽"], [data-sky="밤"]) {
+  --filter: brightness(1) saturate(1) sepia(0);
+}
+.app.motion .world :is(.still, .living, .projector, .brassOrbit) {
+  transition: filter 1.85s ease-in-out;
+}
+.motion .sunwash:before,
+.motion .sunwash:after {
+  transition: opacity 1.85s ease-in-out;
+}
+header .backTrail {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}

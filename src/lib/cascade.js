@@ -19,7 +19,7 @@ export function waterfall(source, falls) {
         const u = (i - center) / (0.5 * w);
         if (Math.abs(u) >= 1) continue;
         const offset = (j * width + i) * 4;
-        const opacity = Math.min(1, (1 - Math.abs(u)) * 5, v * 12, (1 - v) * 6);
+        const opacity = Math.min(1, (1 - Math.abs(u)) * 5, v * 12, (1 - v) * 15);
         output.data[offset + 3] = Math.round(255 * opacity);
         const range = Math.min(j, h - j - 2, 9 + v * 18);
         cells.push([

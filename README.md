@@ -1,4 +1,4 @@
-# RE:FRAME 하늘섬 기록장
+# Frame 하늘섬 기록장
 
 [사이트 열기](https://reframe-sky-archive.littlealbatross16.chatgpt.site/) · [로그인 없이 체험하기](https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1) · [GitHub 저장소](https://github.com/KMJ-lroise/Codyssey_1-2)
 
@@ -101,5 +101,5 @@ React 19, JavaScript, React Router, Vite, CSS, Three.js, Supabase Auth·Postgres
 - 도서관의 큰 책은 감상 기록 작성, 필름은 전체 감상 목록을 열어요. 사진을 등록한 기록 중 최근 12개의 표지가 필름에 들어갑니다.
 - 수중 영화관의 영사기는 영상 기록 작성, 스크린은 영상 목록을 열어요. 표지가 여러 개면 5.8초마다 바뀝니다.
 - 천문대에서는 사진이 든 크리스털을 눌러 상세 화면을 열어요. 아래 작품 이름을 누르면 목록이 열립니다.
-- 하늘섬 버튼으로 돌아오세요. 섬을 선택할 때마다 입장 연출이 재생되며, 위쪽 별 모양 버튼을 끄면 바로 이동해요.
+- 이름 옆 뒤로가기 버튼은 이전 화면을 열어요. Frame 하늘섬 이름을 누르면 지도로 돌아와요. 섬을 선택할 때마다 입장 연출이 재생되며, 위쪽 별 모양 버튼을 끄면 바로 이동해요.
 - 로그인 전에는 개인 기록을 쓰거나 읽으려 할 때 로그인 화면이 열립니다. 체험 모드는 해당 기기의 브라우저에만 저장됩니다.
