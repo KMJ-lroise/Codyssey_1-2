@@ -172,8 +172,7 @@ export default function Controls() {
                   ? [["/portfolio/" + publicArtist, "공개 작품"]]
                   : []),
                 ...Object.entries(extras).filter(([path]) => {
-                  if (path === "/profile") return !!user;
-                  if (path === "/admin") return admin;
+                  if (path === "/profile" || path === "/admin") return false;
                   if (path === "/login" || path === "/signup") return !user;
                   return true;
                 }),

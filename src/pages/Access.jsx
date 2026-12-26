@@ -1118,6 +1118,7 @@ export function Discussion({ record, owner, entries = [], finalApi }) {
   );
 }
 export default function Access() {
+  const isAdminPage = useLocation().pathname.replace(/\/$/, "") === "/admin";
   const { token, username, id } = useParams();
   if (db && username && !id)
     return (
@@ -1127,8 +1128,8 @@ export default function Access() {
     );
   return (
     <main className="archive">
-      <div className="paper">
-        <Link to="/">하늘섬</Link>
+      <div className={isAdminPage ? "paper adminPaper" : "paper"}>
+        {!isAdminPage && <Link to="/">하늘섬</Link>}
         {!db ? (
           <Notice text="계정과 초대 관리는 Supabase 연결 후 사용할 수 있습니다. 체험 모드에서는 개인 정보를 수집하지 않습니다." />
         ) : token ? (
