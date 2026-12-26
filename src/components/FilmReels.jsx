@@ -181,9 +181,6 @@ export default function FilmReels({ motion }) {
     return () => {
       events.forEach((e) => hot.removeEventListener(e, sync));
       cancelAnimationFrame(raf);
-      for (const wheel of wheels)
-        for (const part of wheel.children)
-          if (Array.isArray(part.material)) part.material[0].dispose();
       view.dispose();
     };
   }, [motion]);

@@ -121,17 +121,23 @@ export function stage(canvas, w, h, res = 1) {
       renderer.setSize(Math.round(w * factor), Math.round(h * factor), false),
     draw: () => renderer.render(scene, camera),
     dispose() {
-      const assets = new Set();
-      scene.traverse((o) => {
-        if (o.geometry) assets.add(o.geometry);
-        if (o.material) {
-          assets.add(o.material);
-          for (const tex of Object.values(o.material))
-            if (tex?.isTexture) assets.add(tex);
-        }
-      });
-      assets.forEach((obj) => obj.dispose());
+      disposeScene(scene);
       renderer.dispose();
     },
   };
+}
+
+// Meshes can share materials and textures, including across face and bevel groups.
+export function disposeScene(scene) {
+  const assets = new Set();
+  scene.traverse(({ geometry, material }) => {
+    if (geometry) assets.add(geometry);
+    if (!material) return;
+    for (const m of Array.isArray(material) ? material : [material]) {
+      if (!m || assets.has(m)) continue;
+      assets.add(m);
+      for (const tex of Object.values(m)) if (tex?.isTexture) assets.add(tex);
+    }
+  });
+  for (const asset of assets) asset.dispose();
 }

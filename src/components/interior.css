@@ -1255,3 +1255,33 @@ svg.instrument {
   mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1672 941' preserveAspectRatio='none'%3E%3Cfilter id='a'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3Cpath filter='url(%23a)' d='M151 310L470 412L463 583L180 573L180 505L129 486Z'/%3E%3C/svg%3E");
   mask-size: 100% 100%;
 }
+
+/* The fallback contains the whole illustration, not just the 3D book. */
+.interior .scenery .magicBook.stillBook {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: none;
+}
+@media (max-height: 490px) and (orientation: landscape) {
+  .app:has(.archive) header {
+    height: 56px;
+  }
+  .archive.gallery .interior {
+    height: calc(100svh - 56px);
+  }
+  .archive:not(.gallery) {
+    min-height: calc(100svh - 56px);
+  }
+  .archive .interior .roomTitle div {
+    padding: 2px 8px;
+    gap: 6px;
+  }
+  .archive .interior .roomTitle :is(a, button) {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .interior .roomTitle {
+    bottom: 2%;
+  }
+}

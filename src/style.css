@@ -562,3 +562,81 @@ header .backTrail {
   align-items: center;
   gap: 5px;
 }
+
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .tools :is(button, summary) {
+    width: 40px;
+    height: 40px;
+  }
+  .tools nav {
+    max-height: min(60svh, 410px);
+  }
+  .app:has(.scene) .mobile {
+    gap: 4px;
+    align-items: center;
+  }
+  .app:has(.scene) .mobile a {
+    display: grid;
+    place-items: center;
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+  .app:has(.archive) .paper :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+@media (orientation: landscape) and (max-height: 490px) {
+  .app:has(.scene) {
+    width: min(100vw, 182svh);
+    top: 0;
+    display: block;
+  }
+  .app:has(.scene) .viewport {
+    aspect-ratio: 1.82;
+  }
+  .app:has(.scene) .world {
+    height: auto;
+    aspect-ratio: 3/2;
+    margin-top: -6%;
+  }
+  .app:has(.scene) header {
+    position: absolute;
+    height: 100%;
+  }
+  .app:has(.scene) .logo {
+    font-size: clamp(14px, 3.3cqw, 20px);
+    width: 28%;
+    height: 36px;
+  }
+  .app:has(.scene) .times {
+    left: 50%;
+    top: 1%;
+    width: 40%;
+    height: 36px;
+    transform: translateX(-50%);
+  }
+  .app:has(.scene) .tools {
+    top: 1%;
+    right: 1%;
+  }
+  .app:has(.scene) .tools :is(button, summary) {
+    width: clamp(30px, 8svh, 40px);
+    height: clamp(30px, 8svh, 40px);
+  }
+  .app:has(.scene) .travel {
+    position: absolute;
+    left: 50%;
+    bottom: 2%;
+    transform: translateX(-50%);
+    margin: 0;
+    width: 40%;
+    height: 38px;
+    gap: 0;
+  }
+  .app:has(.scene) .mobile {
+    display: none;
+  }
+  .app:has(.scene) .travel button {
+    font-size: 14px;
+  }
+}

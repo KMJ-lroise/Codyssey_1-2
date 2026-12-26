@@ -240,8 +240,12 @@ export default function Pages({ motion, enter = false, covers = [] }) {
     );
     const view = stage(el, 1120, 600, resolution);
     if (!view) {
-      el.style.background = "center/cover url(" + fallback + ")";
-      return;
+      el.classList.add("stillBook");
+      el.style.background = "center/100% 100% url(" + fallback + ")";
+      return () => {
+        el.classList.remove("stillBook");
+        el.style.background = "";
+      };
     }
     const render = volume(view),
       start = performance.now();
