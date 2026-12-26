@@ -4,7 +4,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright
 
-URL = "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list"
+URL = "https://frame-sky-island.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list"
 TITLE = "구름 위의 마지막 열차"
 FIRST = "열차가 구름 사이로 사라질 때 창문에 남은 빛이 기억에 남았다."
 SECOND = "다시 보니 마지막 장면의 기차 소리가 첫 장면과 이어진다."

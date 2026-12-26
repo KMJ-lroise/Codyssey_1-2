@@ -1,43 +1,43 @@
 [
   {
     "step": "01-form",
-    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews/new",
+    "url": "https://frame-sky-island.littlealbatross16.chatgpt.site/?demo=1#/reviews/new",
     "result": "제목과 감상평, 별점 4점 입력",
     "bundle": "/assets/index-Dazan6tJ.js"
   },
   {
     "step": "02-created",
-    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews/a5800327-79df-48b1-b000-bb3b9ca5f687",
+    "url": "https://frame-sky-island.littlealbatross16.chatgpt.site/?demo=1#/reviews/c6c52f49-9c70-4be9-b6c1-9ba564539467",
     "result": "저장 성공 및 새 상세 경로 이동",
     "bundle": "/assets/index-Dazan6tJ.js"
   },
   {
     "step": "03-list",
-    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list",
+    "url": "https://frame-sky-island.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list",
     "result": "새로고침 후 목록에서 제목 확인",
     "bundle": "/assets/index-Dazan6tJ.js"
   },
   {
     "step": "04-read",
-    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews/a5800327-79df-48b1-b000-bb3b9ca5f687",
+    "url": "https://frame-sky-island.littlealbatross16.chatgpt.site/?demo=1#/reviews/c6c52f49-9c70-4be9-b6c1-9ba564539467",
     "result": "동일한 기록 번호의 첫 본문 확인",
     "bundle": "/assets/index-Dazan6tJ.js"
   },
   {
     "step": "05-updated",
-    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews/a5800327-79df-48b1-b000-bb3b9ca5f687",
+    "url": "https://frame-sky-island.littlealbatross16.chatgpt.site/?demo=1#/reviews/c6c52f49-9c70-4be9-b6c1-9ba564539467",
     "result": "같은 번호에서 수정한 제목과 본문 재조회",
     "bundle": "/assets/index-Dazan6tJ.js"
   },
   {
     "step": "06-deleted",
-    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list",
+    "url": "https://frame-sky-island.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list",
     "result": "삭제 승인 후 목록을 다시 열어 0건 확인",
     "bundle": "/assets/index-Dazan6tJ.js"
   },
   {
     "step": "07-absent",
-    "url": "https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews/a5800327-79df-48b1-b000-bb3b9ca5f687",
+    "url": "https://frame-sky-island.littlealbatross16.chatgpt.site/?demo=1#/reviews/c6c52f49-9c70-4be9-b6c1-9ba564539467",
     "result": "기존 상세 주소에서도 삭제 확인",
     "bundle": "/assets/index-Dazan6tJ.js"
   }

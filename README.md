@@ -1,6 +1,6 @@
 # Frame 하늘섬 기록장
 
-[사이트 열기](https://reframe-sky-archive.littlealbatross16.chatgpt.site/) · [로그인 없이 체험하기](https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1) · [GitHub 저장소](https://github.com/KMJ-lroise/Codyssey_1-2)
+[사이트 열기](https://frame-sky-island.littlealbatross16.chatgpt.site/) · [로그인 없이 체험하기](https://frame-sky-island.littlealbatross16.chatgpt.site/?demo=1) · [GitHub 저장소](https://github.com/KMJ-lroise/Codyssey_1-2)
 
 도서관에는 감상평을, 시네마에는 제작 과정을 남깁니다. 천문대에서는 포트폴리오로 고른 작품을 모아 볼 수 있어요. 전시용으로 고르는 일과 인터넷에 공개하는 일은 따로 설정합니다.
 
@@ -23,7 +23,7 @@
 
 ## 배포 URL에서 CRUD 실행 증빙
 
-[배포된 감상 목록 열기](https://reframe-sky-archive.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list) · [단계별 실제 주소](docs/demo/steps.json)
+[배포된 감상 목록 열기](https://frame-sky-island.littlealbatross16.chatgpt.site/?demo=1#/reviews?view=list) · [단계별 실제 주소](docs/demo/steps.json)
 
 아래 사진은 배포 주소를 새 브라우저에서 열어 직접 입력한 **체험 모드** 결과입니다. `?demo=1`은 현재 브라우저의 IndexedDB에 저장합니다. 이 사진으로 확인한 범위는 화면 이동, 저장, 새로고침과 삭제입니다. Supabase 원격 저장은 [계정으로 점검하는 방법](#로그인과-실제-저장소-점검)에 따로 정리했습니다.
 
@@ -36,7 +36,7 @@
 
 ### 한 기록의 생성부터 삭제까지
 
-이번 실행의 기록 번호는 `a5800327-79df-48b1-b000-bb3b9ca5f687`입니다. [실행 로그](docs/demo/steps.json)에서 02·04·05·07의 주소를 비교할 수 있습니다. 다른 브라우저에서는 새 기록을 작성해 아래 과정을 재현할 수 있습니다.
+이번 실행의 기록 번호는 `c6c52f49-9c70-4be9-b6c1-9ba564539467`입니다. [실행 로그](docs/demo/steps.json)에서 02·04·05·07의 주소를 비교할 수 있습니다. 다른 브라우저에서는 새 기록을 작성해 아래 과정을 재현할 수 있습니다.
 
 | 작업 | 화면과 담당 함수 | 확인 기준 |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ python tests/deployed_crud.py
 | 천문대·개인 미리보기·공개 목록·공개 상세 | `/portfolio`, `/portfolio/preview/:id`, `/portfolio/:username`, `/portfolio/:username/:id` |
 | 달력·내 계정·로그인·가입·관리 | `/calendar`, `/profile`, `/login`, `/signup`, `/admin` |
 | 열람 초대·작품 공유·가입 초대 | `/invite/:token`, `/share/:token`, `/signup/:token` |
-| 등록되지 않은 주소 | `*` → [Destination](src/pages/Destination.jsx)의 [404 화면 예시](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/unknown-page) |
+| 등록되지 않은 주소 | `*` → [Destination](src/pages/Destination.jsx)의 [404 화면 예시](https://frame-sky-island.littlealbatross16.chatgpt.site/#/unknown-page) |
 
 <a id="structure"></a>
 
@@ -218,8 +218,8 @@ React 19, JavaScript, React Router, Vite, CSS, Three.js, Supabase Auth·Postgres
 
 마이페이지에서 **내 저장소 점검 → 저장소 점검 시작**을 누르면 비공개 시험 기록과 작은 파일을 만들고 지웁니다. 마지막으로 같은 번호를 다시 조회해 0건인지 확인합니다. **개인정보 없이 점검 결과 저장**을 누르면 사이트 주소, 점검 시각, 확인한 단계와 오류가 담긴 텍스트 파일을 받을 수 있어요. 이메일, 사용자 번호, 파일 경로와 인증 정보는 넣지 않습니다.
 
-1. [로그인 화면](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/login)에서 아이디 또는 이메일과 비밀번호로 로그인하세요. 비밀번호를 잊었다면 **이메일 인증으로 로그인**을 선택하고 이메일을 입력하세요. 최신 메일의 Confirm email address 또는 Log In을 우클릭해 링크 주소를 복사한 후 로그인 화면에 붙여 넣으세요. 숫자가 온 경우 인증번호를 입력해도 됩니다. 이 주소를 공유하지 마세요. 이미 받은 유효한 메일은 발송 요청 없이 사용할 수 있어요. 60초는 중복 요청 방지 시간입니다. Supabase 기본 메일 발송 한도는 프로젝트 전체에서 시간당 2통입니다. 한도 초과 시 새 메일이 발송되지 않으므로 화면에 표시된 예상 시각 이후 한 번만 요청하세요. 관리자와 승인된 회원은 로그인한 후 마이페이지에서 비밀번호를 설정해 다음부터 메일 없이 로그인할 수 있어요.
-2. [마이페이지](https://reframe-sky-archive.littlealbatross16.chatgpt.site/#/profile)에서 계정 권한을 확인하세요. 관리자와 개인 기록 권한이 있는 회원에게 **내 저장소 점검**이 나타납니다.
+1. [로그인 화면](https://frame-sky-island.littlealbatross16.chatgpt.site/#/login)에서 아이디 또는 이메일과 비밀번호로 로그인하세요. 비밀번호를 잊었다면 **이메일 인증으로 로그인**을 선택하고 이메일을 입력하세요. 최신 메일의 Confirm email address 또는 Log In을 우클릭해 링크 주소를 복사한 후 로그인 화면에 붙여 넣으세요. 숫자가 온 경우 인증번호를 입력해도 됩니다. 이 주소를 공유하지 마세요. 이미 받은 유효한 메일은 발송 요청 없이 사용할 수 있어요. 60초는 중복 요청 방지 시간입니다. Supabase 기본 메일 발송 한도는 프로젝트 전체에서 시간당 2통입니다. 한도 초과 시 새 메일이 발송되지 않으므로 화면에 표시된 예상 시각 이후 한 번만 요청하세요. 관리자와 승인된 회원은 로그인한 후 마이페이지에서 비밀번호를 설정해 다음부터 메일 없이 로그인할 수 있어요.
+2. [마이페이지](https://frame-sky-island.littlealbatross16.chatgpt.site/#/profile)에서 계정 권한을 확인하세요. 관리자와 개인 기록 권한이 있는 회원에게 **내 저장소 점검**이 나타납니다.
 3. **저장소 점검 시작**을 누르고 결과가 나올 때까지 기다리세요. 새 비공개 기록과 작은 시험 파일을 만들어 검사하고 시험 자료만 지웁니다. 브라우저를 닫거나 연결이 끊기면 시험 자료가 남을 수 있습니다.
 4. npm test는 연습용 데이터베이스와 가짜 서버 응답을 써서 권한과 정리 동작을 확인합니다. 실제 계정의 점검 결과는 마이페이지에 표시됩니다.
 
