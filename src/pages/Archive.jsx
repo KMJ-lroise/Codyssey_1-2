@@ -394,17 +394,6 @@ export default function Archive() {
   return (
     <main className="archive">
       <div className="paper" tabIndex={-1}>
-        {user && !["login", "signup"].includes(page) && (
-          <div className="bar links">
-            <Link to="/">← 하늘섬</Link>
-            {stops.map((s) => (
-              <Link key={s.path} to={s.path}>
-                {s.name}
-              </Link>
-            ))}
-            <Link to="/calendar">캘린더</Link>
-          </div>
-        )}
         {!db && (
           <small>
             체험 모드 · 현재 브라우저에만 저장됩니다　

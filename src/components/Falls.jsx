@@ -173,6 +173,31 @@ export default function Falls({ trip }) {
             "M705 206 L770 193 Q840 143 925 185 L991 199 L986 279 L962 289 L955 306 L920 308 L913 329 L910 386 H773 V322 L738 305 L714 301Z",
           );
           arcade(b, dark ? dark[2] : blank);
+          // Reverse the two east bays, keeping the foreground prisms and pool intact.
+          b.save();
+          b.clip(new Path2D(
+            "M959 316 L962 292 L966 286 L966 264 H1002 L1002 297 L1009 305 V318 L1004 335 V383 L1007 392 H982 V389 H964 L965 381 V336 Z",
+          ));
+          b.translate(1968, 0);
+          b.scale(-1, 1);
+          b.drawImage(b.canvas, 958, 264, 52, 130, 958, 264, 52, 130);
+          b.restore();
+          // Continue the cornice over the joint with the shorter rear bay.
+          b.save();
+          b.lineCap = "round";
+          for (const [dy, width, color] of [
+            [4, 5, night ? "#142340" : "#786353"],
+            [1, 2, "#bc8147"],
+            [0, 0.8, "#ffdf98"],
+          ]) {
+            b.strokeStyle = color;
+            b.lineWidth = width;
+            b.beginPath();
+            b.moveTo(951, 315 + dy);
+            b.quadraticCurveTo(957, 313 + dy, 964, 311 + dy);
+            b.stroke();
+          }
+          b.restore();
           for (const [x, y] of [
             [810, 315],
             [841, 316],
@@ -182,9 +207,9 @@ export default function Falls({ trip }) {
             [698, 280],
             [711, 296],
             [747, 307],
-            [975, 279],
-            [998, 296],
-            [955, 307],
+            [993, 278],
+            [970, 292],
+            [935, 311],
           ]) {
             const glow = b.createRadialGradient(x, y, 0, x, y, 14);
             glow.addColorStop(0, "#fffad6");
@@ -192,6 +217,12 @@ export default function Falls({ trip }) {
             glow.addColorStop(1, "#ffa03900");
             b.fillStyle = glow;
             b.fillRect(x - 14, y - 14, 28, 28);
+            if (x === 935) {
+              b.fillStyle = "#fffce3";
+              b.beginPath();
+              b.ellipse(x, y, 1.6, 2.2, 0, 0, Math.PI * 2);
+              b.fill();
+            }
           }
         }
         function plateLayer(clean) {

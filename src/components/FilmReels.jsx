@@ -2,17 +2,18 @@ import { useRef, useEffect } from "react";
 import { T, stage, mesh, group, hoop, tube, batch, tau } from "../lib/stage";
 
 function reel(scene, x, y, r, lean) {
-  const mount = group(scene, x, y, 0);
-  mount.rotation.set(lean, r > 90 ? -0.57 : -0.68, -0.045, "ZXY");
+  const rear = x < 0;
+  const mount = group(scene, x, y, rear ? -145 : 0);
+  mount.rotation.set(lean, rear ? -0.72 : -0.57, -0.045, "ZXY");
   const wheel = group(mount);
   const brass = new T.MeshPhongMaterial({
-    color: 0xb37944,
+    color: rear ? 0x95643b : 0xb37944,
     emissive: 0x281404,
     specular: 0xffe6c0,
     shininess: 36,
   });
   const lip = new T.MeshPhongMaterial({
-    color: 0xffd699,
+    color: rear ? 0xeac08b : 0xffd699,
     specular: 0xfff8de,
     shininess: 35,
   });
@@ -152,7 +153,7 @@ export default function FilmReels({ motion }) {
     const view = stage(c, 420, 306, 2);
     if (!view) return;
     const wheels = [
-      reel(view.scene, -125, -57, 79, -0.16),
+      reel(view.scene, -121, -57, 83, -0.16),
       reel(view.scene, 46, 14, 113, -0.31),
     ];
     let speed = 0,
