@@ -92,7 +92,7 @@ function patch(ctx, plate, path) {
   ctx.restore();
 }
 // Blend only the sky above the brasswork. Keep the hard mask at the colonnade.
-function nightSky(ctx, sky) {
+function blendSky(ctx, sky) {
   const layer = document.createElement("canvas");
   layer.width = 360;
   layer.height = 260;
@@ -193,15 +193,14 @@ export default function Falls({ trip }) {
           ref.current.parentElement.querySelector(".brassOrbit")?.dataset
             .model === "ready"
         ) {
-          if (dark) nightSky(b, dark[2]);
+          const skyPlate = dark ? dark[2] : blank;
+          blendSky(b, skyPlate);
           patch(
             b,
-            dark ? dark[2] : blank,
-            dark
-              ? "M715 240 H985 L986 279 L962 289 L955 306 L920 308 L913 329 L910 386 H773 V322 L738 305 L714 301Z"
-              : "M705 206 L770 193 Q840 143 925 185 L991 199 L986 279 L962 289 L955 306 L920 308 L913 329 L910 386 H773 V322 L738 305 L714 301Z",
+            skyPlate,
+            "M715 240 H985 L986 279 L962 289 L955 306 L920 308 L913 329 L910 386 H773 V322 L738 305 L714 301Z",
           );
-          arcade(b, dark ? dark[2] : blank);
+          arcade(b, skyPlate);
           // Reverse the two east bays, keeping the foreground prisms and pool intact.
           b.save();
           b.clip(
