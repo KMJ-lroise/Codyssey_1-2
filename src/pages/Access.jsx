@@ -104,6 +104,8 @@ function Admin() {
   return <AdminPanel key={user.id} />;
 }
 function AdminPanel() {
+  const { user } = useContext(Account);
+  const [specific, restrict] = useState(false);
   const [issuing, issue] = useState(false);
   const [only, pick] = useState(""),
     [mode, kind] = useState("열람용"),
@@ -132,10 +134,19 @@ function AdminPanel() {
               Promise.all(
                 ["members", "invites", "visits", "records"].map((t) =>
                   checked(
-                    db
-                      .from(t)
-                      .select(t === "records" ? "id,body" : "*")
-                      .limit(100),
+                    t === "visits"
+                      ? db
+                          .from(t)
+                          .select("*")
+                          .order("at", { ascending: false })
+                          .limit(100)
+                      : t === "records"
+                        ? db
+                            .from(t)
+                            .select("id,body")
+                            .eq("owner", user.id)
+                            .limit(1000)
+                        : db.from(t).select("*").limit(1000),
                   ),
                 ),
               )
@@ -148,20 +159,61 @@ function AdminPanel() {
                   label="초대 범위"
                   value={mode}
                   options={["열람용", "회원가입용"]}
-                  onChange={kind}
+                  onChange={(v) => {
+                    kind(v);
+                    link("");
+                  }}
                 />
                 {mode === "열람용" && (
-                  <label>
-                    추가 열람 범위
-                    <select value={only} onChange={(e) => pick(e.target.value)}>
-                      <option value="">초대 공개 작품 전체</option>
-                      {records.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.body.title}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  <>
+                    <label>
+                      추가 열람 범위
+                      <select
+                        value={specific ? "one" : "all"}
+                        onChange={(e) => {
+                          restrict(e.target.value === "one");
+                          pick("");
+                          link("");
+                        }}
+                      >
+                        <option value="all">초대 공개 작품 전체</option>
+                        <option value="one">작품 한 개 지정</option>
+                      </select>
+                    </label>
+                    {specific && (
+                      <label>
+                        열람할 작품
+                        <select
+                          value={only}
+                          onChange={(e) => {
+                            pick(e.target.value);
+                            link("");
+                          }}
+                        >
+                          <option value="">작품을 선택하세요</option>
+                          {records
+                            .filter((r) => r.body.access === "초대 공개")
+                            .map((r) => (
+                              <option key={r.id} value={r.id}>
+                                {r.body.title} ·{" "}
+                                {r.body.kind === "reviews" ? "감상" : "영상"} ·{" "}
+                                {r.body.date}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    )}
+                    <small>
+                      전체 공개 작품은 누구나 볼 수 있고 비공개 작품은 초대로도
+                      열리지 않아요. 작품별 공개 기간은 그대로 적용됩니다.
+                    </small>
+                    {!records.some((r) => r.body.access === "초대 공개") && (
+                      <p>
+                        지정할 작품이 없습니다. 내 기록의 공개 범위를 ‘초대
+                        공개’로 저장한 뒤 다시 열어 주세요.
+                      </p>
+                    )}
+                  </>
                 )}
                 <Field
                   label="인증 방식"
@@ -186,7 +238,14 @@ function AdminPanel() {
                   onChange={end}
                 />
                 <button
-                  disabled={issuing}
+                  disabled={
+                    issuing ||
+                    (mode === "열람용" &&
+                      specific &&
+                      !records.some(
+                        (r) => r.id === only && r.body.access === "초대 공개",
+                      ))
+                  }
                   onClick={async () => {
                     try {
                       issue(true);
@@ -290,76 +349,100 @@ function AdminPanel() {
                     </section>
                   );
                 })}
-                <h2>회원 승인</h2>
-                {members
-                  .filter((m) => m.role !== "admin")
-                  .map((m) => (
-                    <form
-                      key={m.uid + m.role + m.rights.join()}
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        run(
-                          db
-                            .from("members")
-                            .update({
-                              rights: new FormData(e.target).getAll("cap"),
-                              role: "member",
-                            })
-                            .eq("uid", m.uid),
-                          reload,
-                        );
-                      }}
-                    >
-                      <b>
-                        {m.name} ·{" "}
-                        {
-                          {
-                            member: "승인 완료",
-                            pending: "승인 대기",
-                            blocked: "차단됨",
-                          }[m.role]
-                        }
-                      </b>
-                      {Object.keys(rights).map((k) => (
-                        <label key={k}>
-                          <input
-                            type="checkbox"
-                            name="cap"
-                            value={k}
-                            defaultChecked={m.rights.includes(k)}
-                          />
-                          {rights[k]}
-                        </label>
-                      ))}
-                      <button>권한 저장 및 승인</button>
-                      <button
-                        type="button"
-                        onClick={() =>
+                <details className="adminSection">
+                  <summary>
+                    회원 승인 · 대기{" "}
+                    {members.filter((m) => m.role === "pending").length}명
+                  </summary>
+                  <button type="button" onClick={reload}>
+                    회원 새로고침
+                  </button>
+                  {!members.some((m) => m.role !== "admin") && (
+                    <p>
+                      아직 승인할 회원이 없어요. 초대받은 사람이 가입 정보를
+                      저장하면 여기에 표시됩니다.
+                    </p>
+                  )}
+                  {members
+                    .filter((m) => m.role !== "admin")
+                    .map((m) => (
+                      <form
+                        key={m.uid + m.role + m.rights.join()}
+                        onSubmit={(e) => {
+                          e.preventDefault();
                           run(
                             db
                               .from("members")
-                              .update({ role: "blocked", rights: [] })
+                              .update({
+                                rights: new FormData(e.target).getAll("cap"),
+                                role: "member",
+                              })
                               .eq("uid", m.uid),
                             reload,
-                          )
-                        }
+                          );
+                        }}
                       >
-                        차단
-                      </button>
-                    </form>
-                  ))}
-                <h2>방문 기록</h2>
-                {visits.map((v) => (
-                  <p key={v.id}>
-                    {v.name} ·{" "}
-                    {v.record_id
-                      ? records.find((r) => r.id === v.record_id)?.body.title ||
-                        "작품 열람"
-                      : "입장"}{" "}
-                    · {v.ip || "IP 정보 없음"} ·{" "}
-                    {new Date(v.at).toLocaleString()}
+                        <b>
+                          {m.name} ·{" "}
+                          {
+                            {
+                              member: "승인 완료",
+                              pending: "승인 대기",
+                              blocked: "차단됨",
+                            }[m.role]
+                          }
+                        </b>
+                        {Object.keys(rights).map((k) => (
+                          <label key={k}>
+                            <input
+                              type="checkbox"
+                              name="cap"
+                              value={k}
+                              defaultChecked={m.rights.includes(k)}
+                            />
+                            {rights[k]}
+                          </label>
+                        ))}
+                        <button>권한 저장 및 승인</button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            run(
+                              db
+                                .from("members")
+                                .update({ role: "blocked", rights: [] })
+                                .eq("uid", m.uid),
+                              reload,
+                            )
+                          }
+                        >
+                          차단
+                        </button>
+                      </form>
+                    ))}
+                </details>
+                <details className="adminSection">
+                  <summary>방문 기록 · {visits.length}건</summary>
+                  <p>
+                    최근 90일의 열람 초대 입장과 작품 열람을 최신순으로 최대
+                    100건 표시합니다. 일반 홈페이지 방문은 집계하지 않아요.
                   </p>
-                ))}
+                  <button type="button" onClick={reload}>
+                    기록 새로고침
+                  </button>
+                  {!visits.length && <p>아직 기록된 방문이 없습니다.</p>}
+                  {visits.map((v) => (
+                    <p key={v.id}>
+                      {v.name} ·{" "}
+                      {v.record_id
+                        ? records.find((r) => r.id === v.record_id)?.body
+                            .title || "작품 열람"
+                        : "입장"}{" "}
+                      · {v.ip || "IP 정보 없음"} ·{" "}
+                      {new Date(v.at).toLocaleString()}
+                    </p>
+                  ))}
+                </details>
               </>
             )}
           </Remote>
@@ -369,11 +452,12 @@ function AdminPanel() {
   );
 }
 function Invitation({ token }) {
+  const initialEmail = useLocation().state?.verificationEmail || "";
   const { seconds, advice, pause } = useMailLimit();
-  const [email, mail] = useState(""),
+  const [email, mail] = useState(initialEmail),
     [code, verify] = useState(""),
     [name, type] = useState(""),
-    [phase, next] = useState(0),
+    [phase, next] = useState(initialEmail ? 1 : 0),
     [error, warn] = useState(""),
     [busy, wait] = useState(false);
   useEffect(() => {
@@ -464,7 +548,7 @@ function Invitation({ token }) {
           <form onSubmit={advance}>
             <h1>
               {v.mode === "member"
-                ? "이메일로 인증하기"
+                ? "회원가입 · 이메일 인증"
                 : "특별한 초대장이 도착했습니다."}
             </h1>
             {phase === 0 && (
@@ -483,7 +567,12 @@ function Invitation({ token }) {
                 />
               </>
             )}
-            {phase === 1 && <EmailProof value={code} onChange={verify} />}
+            {phase === 1 && (
+              <>
+                <p>{email} 주소로 받은 최신 인증 메일을 확인하세요.</p>
+                <EmailProof value={code} onChange={verify} />
+              </>
+            )}
             {phase === 2 && (
               <Field
                 label="어떤 이름으로 불러드릴까요?"

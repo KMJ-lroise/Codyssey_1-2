@@ -1,7 +1,7 @@
 import LocalRecords from "../components/LocalRecords";
 import { Account } from "../hooks/useAccount";
 import { useContext } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import Register from "../components/Register";
 import Interior from "../components/Interior";
 import { clearDrafts } from "../lib/drafts";
@@ -21,6 +21,7 @@ import Editor from "./Editor";
 import Shelf from "./Shelf";
 import { stops } from "../lib/map";
 function Login({ joining, join }) {
+  const navigate = useNavigate();
   const [ticket, link] = useState(""),
     [recover, reset] = useState(false);
   const [sent, send] = useState(false),
@@ -97,62 +98,134 @@ function Login({ joining, join }) {
       wait(false);
     }
   }
+  async function signup(alreadySent) {
+    if (busy || (!alreadySent && seconds)) return;
+    const token = ticket
+      .trim()
+      .match(
+        /(?:signup|invite)\/([a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12})\/?$/i,
+      )?.[1];
+    if (!token)
+      return say("관리자가 보낸 회원가입용 초대 링크를 확인해 주세요.");
+    const address = email.trim().toLowerCase();
+    wait(true);
+    say("");
+    try {
+      const { data, error } = await db.rpc("invite_info", { code: token });
+      if (error) throw error;
+      if (data?.[0]?.mode !== "member")
+        return say(
+          "사용 가능한 회원가입용 초대가 아닙니다. 열람용 링크로는 가입할 수 없어요.",
+        );
+      if (!alreadySent) {
+        const response = await db.auth.signInWithOtp({
+          email: address,
+          options: {
+            data: { invite: token },
+            emailRedirectTo: location.origin + "/",
+          },
+        });
+        if (response.error) throw response.error;
+        pause();
+      }
+      navigate("/signup/" + token, { state: { verificationEmail: address } });
+    } catch (error) {
+      if (error.status === 429) pause(error);
+      say(
+        error.status === 429
+          ? "메일 발송이 제한됐어요. 잠시 후 다시 시도하세요."
+          : "초대 대상 이메일과 인터넷 연결을 확인해 주세요.",
+      );
+    } finally {
+      wait(false);
+    }
+  }
   if (db && !joining && !recover)
     return (
       <>
-        <h1>로그인</h1>
+        <div className="loginHeading">
+          <h1>로그인</h1>
+          <a href="?demo=1#/reviews">로그인없이 구경만 하기</a>
+        </div>
         <PasswordOption join={() => join(true)} />
         <button onClick={() => reset(true)}>
           이메일 인증으로 로그인 · 비밀번호 찾기
         </button>
-        <p>
-          <a href="?demo=1#/reviews">이 브라우저에만 저장하는 체험 모드 →</a>
-        </p>
       </>
     );
   return (
     <>
       <button
         onClick={() => {
+          say("");
+          send(false);
+          otp("");
           join(false);
           reset(false);
         }}
       >
         ← 로그인으로
       </button>
-      <h1>이메일로 인증하기</h1>
-      {joining && (
-        <>
+      <h1>{joining ? "회원가입" : "기존 회원 이메일 로그인"}</h1>
+      {joining && db && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            signup(false);
+          }}
+        >
           <p>
-            신규 회원은 발급받은 가입 링크를 열거나 여기에 붙여 넣어 주세요.
-            이미 가입했다면 로그인 화면에서 아이디와 비밀번호를 입력하세요.
+            관리자가 보낸 회원가입용 초대가 필요해요. 가입에 사용할 이메일
+            주소를 입력하고 초대 링크를 붙여 넣으세요.
           </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              const found = ticket
-                .trim()
-                .match(/(?:signup|invite)\/([a-f0-9-]{36})$/i);
-              if (found) location.hash = "/signup/" + found[1];
-              else say("가입 링크를 확인하세요.");
+          <label>
+            이메일
+            <input
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => set(e.target.value)}
+            />
+          </label>
+          <label>
+            관리자 초대 링크
+            <input
+              type="text"
+              required
+              autoComplete="off"
+              value={ticket}
+              onChange={(e) => link(e.target.value)}
+              placeholder="회원가입용 초대 링크 붙여넣기"
+            />
+          </label>
+          <p>
+            다음 화면에서 이메일 인증을 마치면 아이디, 이름, 닉네임, 비밀번호를
+            설정할 수 있어요.
+          </p>
+          <button className="primary" disabled={busy || seconds > 0}>
+            {busy
+              ? "확인 중…"
+              : seconds
+                ? seconds + "초 후 다시 요청"
+                : "가입 인증 메일 받기"}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={(e) => {
+              if (e.currentTarget.form.reportValidity()) signup(true);
             }}
           >
-            <label>
-              회원가입 링크
-              <input
-                value={ticket}
-                onChange={(e) => link(e.target.value)}
-                required
-              />
-            </label>
-            <button>가입 링크 열기</button>
-          </form>
-        </>
+            이미 받은 인증 메일 사용
+          </button>
+          {advice && <Notice error={advice} />}
+        </form>
       )}
       {!joining && (
         <p>
-          가입할 때 인증한 이메일 주소를 입력하세요. 변경한 아이디로는 비밀번호
-          로그인을 이용하세요. 링크는 한 번만 쓸 수 있어요.
+          가입할 때 인증한 이메일로 로그인합니다. 비밀번호는 로그인 후
+          마이페이지에서 변경할 수 있어요. 신규 회원은 가입하기를 선택하세요.
         </p>
       )}
       {joining ? (
@@ -321,15 +394,17 @@ export default function Archive() {
   return (
     <main className="archive">
       <div className="paper" tabIndex={-1}>
-        <div className="bar links">
-          <Link to="/">← 하늘섬</Link>
-          {stops.map((s) => (
-            <Link key={s.path} to={s.path}>
-              {s.name}
-            </Link>
-          ))}
-          <Link to="/calendar">캘린더</Link>
-        </div>
+        {user && !["login", "signup"].includes(page) && (
+          <div className="bar links">
+            <Link to="/">← 하늘섬</Link>
+            {stops.map((s) => (
+              <Link key={s.path} to={s.path}>
+                {s.name}
+              </Link>
+            ))}
+            <Link to="/calendar">캘린더</Link>
+          </div>
+        )}
         {!db && (
           <small>
             체험 모드 · 현재 브라우저에만 저장됩니다　

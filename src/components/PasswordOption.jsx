@@ -54,7 +54,7 @@ export default function PasswordOption({ setup = false, join }) {
       <p>
         {setup
           ? "12자 이상으로 정하세요. 다른 사이트에서 쓰지 않는 비밀번호를 권장해요."
-          : "처음이거나 비밀번호를 잊으셨다면 아래에서 이메일로 인증해 주세요."}
+          : "처음이라면 가입하기를 선택하세요. 기존 회원은 이메일 인증으로도 로그인할 수 있어요."}
       </p>
       <form onSubmit={submit}>
         {!setup && (
