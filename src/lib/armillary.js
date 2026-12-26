@@ -180,6 +180,7 @@ export function instrument(scene, inside) {
     tube(root, bright, 0, -60, 0, 1.5, 53);
     ball(root, bright, 0, -68, 0, 6);
   }
+  const gleams = [];
   const rings = [
     [128, 1.277, 0.205, -0.19, 10.8],
     [91, 0.79, 1.1, 0.16, 6.3],
@@ -219,6 +220,7 @@ export function instrument(scene, inside) {
     hoop(satellite, bright, i < 2 ? 7 : 4, 0.65).rotation.x = 1.31;
     aura(satellite, 0, 1, 5, 17, 0xffc353, 0.52);
     batch(band);
+    if (i < 3) gleam(band, -r, 0, w * 0.6, 24);
     return (t) => {
       frame.rotation.z = angle + 0.16 * Math.sin(speed * t);
       band.rotation.z = t * speed + i * 1.8;
@@ -226,11 +228,25 @@ export function instrument(scene, inside) {
   });
   const axis = new T.Vector3(0.56, -0.89, 0.12).normalize();
   const rims = [];
+
+  function gleam(parent, x, y, z, r) {
+    const light = aura(parent, x, y, z, r, 0xffb646, 0.7);
+    const point = aura(parent, x, y, z, r * 0.32, 0xfff6d2, 0.9);
+    gleams.push([light, point]);
+  }
+
+  for (const [x, y] of [
+    [-80, 18],
+    [81, -12],
+    [-23, -58],
+  ])
+    gleam(root, x, y, 105, 22);
+
   if (inside) {
     // Elliptical housing, with its own physically rotating engraved bezel.
 
-    for (const x of [-374, 365]) {
-      const end = group(scene, x, -129, -220);
+    for (const x of [-326, 320]) {
+      const end = group(scene, x, -115, -220);
       tube(end, gold, 0, -19, 0, 6, 19);
       hoop(end, bright, 29, 2.3);
       hoop(end, gold, 24, 1.1);
@@ -238,8 +254,8 @@ export function instrument(scene, inside) {
       aura(end, 0, 0, 12, 66, 0xffb253, 0.78);
     }
     for (const outer of [true, false]) {
-      const carrier = group(scene, -4, 87, outer ? -280 : -250);
-      carrier.scale.set(outer ? 1.14 : 1.017, outer ? 0.607 : 0.554, 1);
+      const carrier = group(scene, -13, 87, outer ? -280 : -250);
+      carrier.scale.set(outer ? 0.984 : 0.929, outer ? 0.587 : 0.544, 1);
       const rim = group(carrier);
       rims.push(rim);
       const metal = scaleMaterial();
@@ -269,7 +285,7 @@ export function instrument(scene, inside) {
         );
       }
       // Leave the bottom of the arch behind the stage.
-      const cut = new T.Plane(new T.Vector3(0, 1, 0), 147);
+      const cut = new T.Plane(new T.Vector3(0, 1, 0), 182);
       batch(rim);
       rim.traverse((o) => {
         if (o.material) {
@@ -286,7 +302,47 @@ export function instrument(scene, inside) {
       });
     }
   }
+  if (inside) {
+    // Depth only silhouettes put the two engraved arcs behind the raised plinths.
+    const occluder = new T.MeshBasicMaterial({
+      colorWrite: false,
+      side: T.DoubleSide,
+    });
+    for (const [x, y, w, h] of [
+      [793, 835, 1586, 372],
+      [470, 641, 88, 32],
+      [1113, 641, 88, 32],
+      [537, 631, 14, 48],
+      [1043, 631, 14, 48],
+    ]) {
+      mesh(
+        scene,
+        new T.PlaneGeometry(w, h),
+        occluder,
+        x - 793,
+        496 - y,
+        50,
+      ).renderOrder = -5;
+    }
+    for (const x of [361, 1219]) {
+      const cap = group(scene, x - 793, 496 - (x === 361 ? 524 : 483), -300);
+      tube(cap, gold, 0, 0, 0, 13, 6);
+      tube(cap, bright, 0, 4, 0, 9, 4);
+      ball(cap, bright, 0, 10, 0, 6);
+      gleam(cap, 0, 11, 8, 46);
+    }
+    for (const a of [0.43, 1.04, 2.31, 2.85, 3.5, 5.81])
+      gleam(scene, 516 * Math.cos(a) - 13, 87 + 308 * Math.sin(a), -200, 58);
+  }
   return (t) => {
+    gleams.forEach(([light, point], i) => {
+      const v =
+        0.13 +
+        0.83 *
+          Math.pow(0.5 + 0.5 * Math.cos(t * (1.25 + 0.06 * i) + i * 2.2), 5);
+      light.material.opacity = v;
+      point.material.opacity = Math.min(1, v * 1.45);
+    });
     core.quaternion.setFromAxisAngle(axis, t * 0.135);
     rings.forEach((fn) => fn(t));
     rims.forEach((rim, i) => (rim.rotation.z = t * (i ? 0.091 : -0.067)));

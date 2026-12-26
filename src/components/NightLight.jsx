@@ -14,7 +14,9 @@ export function illuminate(canvas, image) {
       const r = pixels[i],
         g = pixels[i + 1],
         b = pixels[i + 2];
-      const horizon = clamp(2 - ((x - 650) / 126) ** 2 - ((y - 290) / 80) ** 2);
+      const horizon =
+        (1 - clamp((x - 671) / 12)) *
+        clamp(2 - ((x - 650) / 126) ** 2 - ((y - 290) / 80) ** 2);
       const amber =
         clamp((r - g + 12) / 25) *
         clamp((r - b - 3) / 42) *

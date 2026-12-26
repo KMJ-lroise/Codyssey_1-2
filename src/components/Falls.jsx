@@ -182,7 +182,19 @@ export default function Falls({ trip }) {
             source,
             "M675 267 H716 V304 L753 313 L772 322 L800 345 L814 356 V389 H675Z M887 357 L923 338 L943 309 L963 299 V264 H1015 V390 H887Z",
           );
+          // Complete the missing rear bays using the intact shaft and arch from the east side.
+          for (const x of [779, 813, 881, 915]) {
+            b.drawImage(source, 927, 331, 16, 58, x - 7, 338, 14, 50);
+            b.drawImage(source, 924, 320, 22, 14, x - 10, 327, 20, 13);
+          }
+          for (const x of [779, 813, 847, 881]) {
+            b.drawImage(source, 937, 318, 30, 23, x, 323, 34, 19);
+          }
           for (const [x, y] of [
+            [779, 326],
+            [813, 326],
+            [881, 326],
+            [915, 326],
             [698, 280],
             [711, 296],
             [747, 307],

@@ -1,3 +1,4 @@
+import Ocean from "./Ocean";
 import { useEffect, useRef, useState } from "react";
 import { useMedia } from "./Fields";
 import plate from "../portfolio.webp";
@@ -29,6 +30,7 @@ export function Screen({ covers, motion }) {
             ),
         )}
       </div>
+      <Ocean motion={motion} />
       <div className="oceanGlow" />
     </>
   );
