@@ -155,134 +155,137 @@ function AdminPanel() {
             {([members, invites, visits, records], reload) => (
               <>
                 <h2>초대장 발급</h2>
-                <Field
-                  label="초대 범위"
-                  value={mode}
-                  options={["열람용", "회원가입용"]}
-                  onChange={(v) => {
-                    kind(v);
-                    link("");
-                  }}
-                />
-                {mode === "열람용" && (
-                  <>
-                    <label>
-                      추가 열람 범위
-                      <select
-                        value={specific ? "one" : "all"}
-                        onChange={(e) => {
-                          restrict(e.target.value === "one");
-                          pick("");
-                          link("");
-                        }}
-                      >
-                        <option value="all">초대 공개 작품 전체</option>
-                        <option value="one">작품 한 개 지정</option>
-                      </select>
-                    </label>
-                    {specific && (
+                <div className="inviteFields">
+                  <Field
+                    label="초대 범위"
+                    value={mode}
+                    options={["열람용", "회원가입용"]}
+                    onChange={(v) => {
+                      kind(v);
+                      link("");
+                    }}
+                  />
+                  {mode === "열람용" && (
+                    <>
                       <label>
-                        열람할 작품
+                        추가 열람 범위
                         <select
-                          value={only}
+                          value={specific ? "one" : "all"}
                           onChange={(e) => {
-                            pick(e.target.value);
+                            restrict(e.target.value === "one");
+                            pick("");
                             link("");
                           }}
                         >
-                          <option value="">작품을 선택하세요</option>
-                          {records
-                            .filter((r) => r.body.access === "초대 공개")
-                            .map((r) => (
-                              <option key={r.id} value={r.id}>
-                                {r.body.title} ·{" "}
-                                {r.body.kind === "reviews" ? "감상" : "영상"} ·{" "}
-                                {r.body.date}
-                              </option>
-                            ))}
+                          <option value="all">초대 공개 작품 전체</option>
+                          <option value="one">작품 한 개 지정</option>
                         </select>
                       </label>
-                    )}
-                    <small>
-                      전체 공개 작품은 누구나 볼 수 있고 비공개 작품은 초대로도
-                      열리지 않아요. 작품별 공개 기간은 그대로 적용됩니다.
-                    </small>
-                    {!records.some((r) => r.body.access === "초대 공개") && (
-                      <p>
-                        지정할 작품이 없습니다. 내 기록의 공개 범위를 ‘초대
-                        공개’로 저장한 뒤 다시 열어 주세요.
-                      </p>
-                    )}
-                  </>
-                )}
-                <Field
-                  label="인증 방식"
-                  value={policy}
-                  options={["지정 이메일", "최초 이메일"]}
-                  onChange={method}
-                />
-                {policy === "지정 이메일" ? (
+                      {specific && (
+                        <label>
+                          열람할 작품
+                          <select
+                            value={only}
+                            onChange={(e) => {
+                              pick(e.target.value);
+                              link("");
+                            }}
+                          >
+                            <option value="">작품을 선택하세요</option>
+                            {records
+                              .filter((r) => r.body.access === "초대 공개")
+                              .map((r) => (
+                                <option key={r.id} value={r.id}>
+                                  {r.body.title} ·{" "}
+                                  {r.body.kind === "reviews" ? "감상" : "영상"}{" "}
+                                  · {r.body.date}
+                                </option>
+                              ))}
+                          </select>
+                        </label>
+                      )}
+                      <small>
+                        전체 공개 작품은 누구나 볼 수 있고 비공개 작품은
+                        초대로도 열리지 않아요. 작품별 공개 기간은 그대로
+                        적용됩니다.
+                      </small>
+                      {!records.some((r) => r.body.access === "초대 공개") && (
+                        <p>
+                          지정할 작품이 없습니다. 내 기록의 공개 범위를 ‘초대
+                          공개’로 저장한 뒤 다시 열어 주세요.
+                        </p>
+                      )}
+                    </>
+                  )}
                   <Field
-                    label="이메일"
-                    type="email"
-                    value={email}
-                    onChange={mail}
+                    label="인증 방식"
+                    value={policy}
+                    options={["지정 이메일", "최초 이메일"]}
+                    onChange={method}
                   />
-                ) : (
-                  <p>링크를 먼저 인증하고 입장한 사람에게 연결됩니다.</p>
-                )}
-                <Field
-                  label="종료 시각 · 한국 시간 (공란은 무제한)"
-                  type="datetime-local"
-                  value={expires}
-                  onChange={end}
-                />
-                <button
-                  disabled={
-                    issuing ||
-                    (mode === "열람용" &&
-                      specific &&
-                      !records.some(
-                        (r) => r.id === only && r.body.access === "초대 공개",
-                      ))
-                  }
-                  onClick={async () => {
-                    try {
-                      issue(true);
-                      link("");
-                      say("");
-                      if (
-                        expires &&
-                        Date.parse(expires + ":00+09:00") <= Date.now()
-                      )
-                        return say("종료 시각은 지금보다 뒤로 정하세요.");
-                      if (policy === "지정 이메일" && !email.includes("@"))
-                        return say("이메일을 확인하세요.");
-                      const data = await checked(
-                        db
-                          .from("invites")
-                          .insert({
-                            only_record:
-                              mode === "열람용" && only ? only : null,
-                            mode: mode === "열람용" ? "guest" : "member",
-                            email:
-                              policy === "지정 이메일" ? email.trim() : null,
-                            expires: expires ? expires + ":00+09:00" : null,
-                          })
-                          .select()
-                          .single(),
-                      );
-                      link(invitationURL(data.token));
-                      reload();
-                    } catch {
-                      say("초대장을 발급하지 못했습니다.");
-                    } finally {
-                      issue(false);
+                  {policy === "지정 이메일" ? (
+                    <Field
+                      label="이메일"
+                      type="email"
+                      value={email}
+                      onChange={mail}
+                    />
+                  ) : (
+                    <p>링크를 먼저 인증하고 입장한 사람에게 연결됩니다.</p>
+                  )}
+                  <Field
+                    label="종료 시각 · 한국 시간 (공란은 무제한)"
+                    type="datetime-local"
+                    value={expires}
+                    onChange={end}
+                  />
+                  <button
+                    disabled={
+                      issuing ||
+                      (mode === "열람용" &&
+                        specific &&
+                        !records.some(
+                          (r) => r.id === only && r.body.access === "초대 공개",
+                        ))
                     }
-                  }}
-                >
-                  {issuing ? "발급 중…" : "링크 만들기"}
-                </button>
+                    onClick={async () => {
+                      try {
+                        issue(true);
+                        link("");
+                        say("");
+                        if (
+                          expires &&
+                          Date.parse(expires + ":00+09:00") <= Date.now()
+                        )
+                          return say("종료 시각은 지금보다 뒤로 정하세요.");
+                        if (policy === "지정 이메일" && !email.includes("@"))
+                          return say("이메일을 확인하세요.");
+                        const data = await checked(
+                          db
+                            .from("invites")
+                            .insert({
+                              only_record:
+                                mode === "열람용" && only ? only : null,
+                              mode: mode === "열람용" ? "guest" : "member",
+                              email:
+                                policy === "지정 이메일" ? email.trim() : null,
+                              expires: expires ? expires + ":00+09:00" : null,
+                            })
+                            .select()
+                            .single(),
+                        );
+                        link(invitationURL(data.token));
+                        reload();
+                      } catch {
+                        say("초대장을 발급하지 못했습니다.");
+                      } finally {
+                        issue(false);
+                      }
+                    }}
+                  >
+                    {issuing ? "발급 중…" : "링크 만들기"}
+                  </button>
+                </div>
                 {url && <InviteAddress key={url} address={url} />}
                 <p role="status">{msg}</p>
                 <h3>발급한 초대장 · {invites.length}</h3>

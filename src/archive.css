@@ -763,3 +763,21 @@
   padding: 18px 0;
   border-top: 1px solid #526077;
 }
+.archive .inviteFields {
+  width: 66.667%;
+}
+.archive .inviteFields input[type="datetime-local"] {
+  color-scheme: dark;
+}
+.archive .inviteFields input::-webkit-calendar-picker-indicator {
+  opacity: 1;
+  cursor: pointer;
+  padding: 5px;
+  background-color: #31486a;
+  border-radius: 6px;
+}
+@media (max-width: 720px) {
+  .archive .inviteFields {
+    width: 100%;
+  }
+}
