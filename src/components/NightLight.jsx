@@ -24,7 +24,20 @@ export function illuminate(canvas, image) {
         (1 - horizon);
       const turquoise = clamp((g - r) / 55) * clamp((b - r) / 45);
       const white = clamp((Math.min(r, g, b) - 184) / 64) * (1 - horizon);
-      const light = Math.max(amber, white, turquoise);
+      // Sunset clouds share the lantern palette. Stop the sky grade above each lamp.
+      const ceiling = Math.min(
+        316,
+        279 + Math.abs(x - 698) * 1.2,
+        291 + Math.abs(x - 711),
+        301 + Math.abs(x - 747),
+        271 + Math.abs(x - 975) * 0.6,
+      );
+      const clouds =
+        clamp((x - 658) / 16) *
+        clamp((983 - x) / 28) *
+        clamp((y - 202) / 25) *
+        clamp((ceiling - y) / 4);
+      const light = Math.max(amber, white, turquoise) * (1 - clouds);
       const v =
         (0.26 * r + 0.6 * g + 0.14 * b) *
         (1 - 0.47 * sky) *
@@ -49,7 +62,6 @@ export function illuminate(canvas, image) {
     [415, 622, 84],
     [1188, 646, 90],
     [854, 490, 66],
-    [850, 270, 67],
     [319, 415, 103],
     [197, 403, 80],
     [487, 134, 45],

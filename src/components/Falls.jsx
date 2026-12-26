@@ -91,6 +91,32 @@ function patch(ctx, plate, path) {
   ctx.drawImage(plate, 0, 0);
   ctx.restore();
 }
+// Blend only the sky above the brasswork. Keep the hard mask at the colonnade.
+function nightSky(ctx, sky) {
+  const layer = document.createElement("canvas");
+  layer.width = 360;
+  layer.height = 260;
+  const c = layer.getContext("2d");
+  c.translate(-670, -140);
+  c.drawImage(sky, 0, 0);
+  c.globalCompositeOperation = "destination-in";
+  const mask = new Path2D(
+    "M685 219 Q725 188 788 183 Q843 147 913 172 L1000 192 L999 252 L966 269 H707Z",
+  );
+  c.filter = "blur(10px)";
+  c.fill(mask);
+  c.filter = "none";
+  c.globalCompositeOperation = "source-over";
+  c.save();
+  c.clip(
+    new Path2D(
+      "M713 268 L716 235 L735 210 L797 191 Q853 150 911 187 L976 203 L985 266Z",
+    ),
+  );
+  c.drawImage(sky, 0, 0);
+  c.restore();
+  ctx.drawImage(layer, 670, 140);
+}
 let cachedNight;
 function prepareNight(images) {
   if (!cachedNight)
@@ -167,17 +193,22 @@ export default function Falls({ trip }) {
           ref.current.parentElement.querySelector(".brassOrbit")?.dataset
             .model === "ready"
         ) {
+          if (dark) nightSky(b, dark[2]);
           patch(
             b,
             dark ? dark[2] : blank,
-            "M705 206 L770 193 Q840 143 925 185 L991 199 L986 279 L962 289 L955 306 L920 308 L913 329 L910 386 H773 V322 L738 305 L714 301Z",
+            dark
+              ? "M715 240 H985 L986 279 L962 289 L955 306 L920 308 L913 329 L910 386 H773 V322 L738 305 L714 301Z"
+              : "M705 206 L770 193 Q840 143 925 185 L991 199 L986 279 L962 289 L955 306 L920 308 L913 329 L910 386 H773 V322 L738 305 L714 301Z",
           );
           arcade(b, dark ? dark[2] : blank);
           // Reverse the two east bays, keeping the foreground prisms and pool intact.
           b.save();
-          b.clip(new Path2D(
-            "M959 316 L962 292 L966 286 L966 264 H1002 L1002 297 L1009 305 V318 L1004 335 V383 L1007 392 H982 V389 H964 L965 381 V336 Z",
-          ));
+          b.clip(
+            new Path2D(
+              "M959 316 L962 292 L966 286 L966 264 H1002 L1002 297 L1009 305 V318 L1004 335 V383 L1007 392 H982 V389 H964 L965 381 V336 Z",
+            ),
+          );
           b.translate(1968, 0);
           b.scale(-1, 1);
           b.drawImage(b.canvas, 958, 264, 52, 130, 958, 264, 52, 130);
