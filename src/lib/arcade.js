@@ -1,36 +1,37 @@
-// Preserve the same stone, carved capitals and lantern light as the east bay.
-// Only copy the masonry silhouette, so the sky remains visible through each arch.
+// Rebuild the back of the colonnade before drawing the orrery.
 export function arcade(c, plate) {
-  const xs = [779, 812, 845, 876, 904];
-  c.save();
+  const xs = [779, 810, 841, 872, 904],
+    heights = [326, 329, 330, 329, 326];
   for (let i = 0; i < 4; i++) {
     const x = xs[i],
-      w = xs[i + 1] - x;
+      w = xs[i + 1] - x,
+      y = heights[i];
     c.save();
-    c.translate(x, 322);
-    c.scale(w / 31, 1);
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.lineTo(31, 0);
-    c.lineTo(31, 19);
-    c.bezierCurveTo(27, 1, 4, 1, 0, 19);
-    c.closePath();
-    c.clip();
-    c.transform(1, 0.16, 0, 1, 0, -2);
-    c.drawImage(plate, 904, 317, 31, 23, 0, 0, 31, 23);
+    c.transform(w / 32, (heights[i + 1] - y) / 32, 0, 1, x, y);
+    // Fit the east bay to the curved cornice, including the intrados.
+    c.clip(new Path2D("M-1 -3H33V20H26C25 6 7 6 6 20H-1Z"));
+    c.transform(1, 0.156, 0, 1, 0, -2);
+    c.drawImage(plate, 903, 322, 32, 26, 0, -2, 32, 26);
+    c.restore();
+    c.save();
+    c.translate(x + w / 2, 391);
+    c.scale(0.94, i === 1 || i === 2 ? 0.83 : 1);
+    c.clip(new Path2D("M0 -33L5 -23L3 -10L1 0H-2L-5 -22Z"));
+    c.drawImage(plate, 757, 357, 12, 35, -6, -34, 12, 35);
     c.restore();
   }
-  for (const x of xs.slice(1, -1)) {
-    const y = 323 + Math.round(2 * Math.cos((x - 845) / 25));
+  for (let i = 1; i <= 3; i++) {
+    const x = xs[i],
+      y = heights[i];
     c.save();
     c.translate(x, y);
+    c.scale(1, (394 - y) / 68);
     c.clip(
       new Path2D(
-        "M-1 -25L-4 -19L-2 -11L-3 -3L-9 0L-8 4L-5 6L-7 15L-4 20L-4 53L-7 59L-7 64H7L7 59L4 53L4 20L7 15L5 6L8 4L9 0L3 -3L2 -11L4 -19L1 -25Z",
+        "M0 -24L-4 -15L-2 -10L-4 -3L-8 0L-6 5L-5 14L-7 17L-4 23L-4 55L-7 60V68H7V60L4 55L4 23L7 17L5 14L6 5L8 0L4 -3L2 -10L4 -15Z",
       ),
     );
-    c.drawImage(plate, 895, 302, 18, 88, -9, -25, 18, 89);
+    c.drawImage(plate, 770, 302, 18, 92, -9, -24, 18, 92);
     c.restore();
   }
-  c.restore();
 }

@@ -3,16 +3,16 @@ import { T, stage, mesh, group, hoop, tube, batch, tau } from "../lib/stage";
 
 function reel(scene, x, y, r, lean) {
   const mount = group(scene, x, y, 0);
-  mount.rotation.set(0.2, -0.56, lean, "ZXY");
+  mount.rotation.set(lean, r > 90 ? -0.57 : -0.68, -0.045, "ZXY");
   const wheel = group(mount);
   const brass = new T.MeshPhongMaterial({
-    color: 0xb57436,
-    emissive: 0x39200f,
+    color: 0xb37944,
+    emissive: 0x281404,
     specular: 0xffe6c0,
     shininess: 36,
   });
   const lip = new T.MeshPhongMaterial({
-    color: 0xffc881,
+    color: 0xffd699,
     specular: 0xfff8de,
     shininess: 35,
   });
@@ -21,9 +21,14 @@ function reel(scene, x, y, r, lean) {
     specular: 0x968178,
   });
   const film = new T.MeshPhongMaterial({
-    color: 0x161723,
+    color: 0x10141e,
     specular: 0x454359,
     shininess: 55,
+  });
+  const winding = new T.MeshPhongMaterial({
+    color: 0x282936,
+    specular: 0x555969,
+    shininess: 16,
   });
   const shape = new T.Shape();
   shape.absarc(0, 0, r, 0, tau, false);
@@ -49,14 +54,45 @@ function reel(scene, x, y, r, lean) {
     bevelSegments: 3,
     curveSegments: 32,
   });
-  mesh(wheel, face, [brass, lip], 0, 0, 0);
-  tube(wheel, film, 0, 0, -12, r * 0.96, 16, "z");
+  const satin = brass.clone();
+  satin.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec2 metalUV;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nmetalUV=position.xy;",
+      );
+    shader.fragmentShader =
+      "varying vec2 metalUV;\n" +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `
+      #include <color_fragment>
+      float phi=atan(metalUV.y,metalUV.x);
+      float grain=fract(sin(dot(floor(metalUV*1.4),vec2(12.98,78.233)))*43758.);
+      float brushing=.06*sin(5.2*length(metalUV))+.11*grain;
+      diffuseColor.rgb*=.82+brushing+.19*cos(2.*phi)+.36*pow(abs(cos(phi+.63)),12.);
+    `,
+      );
+  };
+  mesh(wheel, face, [satin, lip], 0, 0, 0);
+  tube(wheel, film, 0, 0, -19, r * 0.985, 30, "z");
+  tube(wheel, shadow, 0, 0, -34, r, 3, "z");
+  hoop(wheel, lip, r, 1.8, 0, 0, -35);
+  hoop(wheel, brass, r, 2.5, 0, 0, -32);
+  for (const hole of shape.holes) {
+    const points = hole.getPoints(28).map((v) => new T.Vector3(v.x, v.y, 3.2));
+    points.pop();
+    const edge = new T.CatmullRomCurve3(points, true);
+    mesh(wheel, new T.TubeGeometry(edge, 116, 1.58, 8, true), shadow);
+    mesh(wheel, new T.TubeGeometry(edge, 116, 0.85, 8, true), lip, 0, 0, 1.31);
+  }
   for (let j = 1; j < 21; j++)
     hoop(
       wheel,
-      j % 3 ? film : shadow,
+      j % 3 ? film : winding,
       r * (0.29 + 0.032 * j),
-      0.52,
+      0.8,
       0,
       0,
       -3.6,
@@ -66,12 +102,20 @@ function reel(scene, x, y, r, lean) {
     [0.965, 4, shadow],
     [0.24, 4, lip],
     [0.17, 5, shadow],
-    [1, -21, brass],
+    [0.945, 4, brass],
+    [0.205, 5, brass],
+    [0.19, 6, lip],
   ])
     hoop(wheel, mat, r * radius, 1.65, 0, 0, z);
   for (let i = 0; i < 6; i++) {
     const a = (tau * (i + 0.5)) / 6;
-    for (const d of [0.3, 0.86])
+    for (const d of [0.29, 0.875]) {
+      const x = r * d * Math.cos(a),
+        y = r * d * Math.sin(a);
+      hoop(wheel, lip, 2.35, 0.66, x, y, 4.8);
+      tube(wheel, brass, x, y, 5.5, 1.45, 1.65, "z");
+    }
+    for (const d of [0.29, 0.875])
       tube(
         wheel,
         shadow,
@@ -87,6 +131,14 @@ function reel(scene, x, y, r, lean) {
   tube(mount, shadow, 0, 0, 11, r * 0.087, 6, "z");
   hoop(mount, lip, r * 0.092, 1.5, 0, 0, 14);
   tube(mount, brass, 0, 0, 15, r * 0.052, 3, "z");
+  hoop(mount, lip, r * 0.125, 1.45, 0, 0, 10);
+  const bracket = group(mount, r > 90 ? -20 : 9, -r * 0.98, 9);
+  bracket.rotation.z = r > 90 ? -0.21 : 0.17;
+  mesh(bracket, new T.BoxGeometry(13, 33, 4), brass);
+  mesh(bracket, new T.BoxGeometry(9, 31, 4), shadow, 0, 0, 0.8);
+  tube(bracket, brass, 0, 10, 0, 7, 7, "z");
+  hoop(bracket, lip, 5, 0.95, 0, 10, 4);
+  tube(bracket, shadow, 0, 10, 4, 3, 2, "z");
   batch(wheel);
   return wheel;
 }
@@ -100,8 +152,8 @@ export default function FilmReels({ motion }) {
     const view = stage(c, 420, 306, 2);
     if (!view) return;
     const wheels = [
-      reel(view.scene, -124, -58, 78, -0.25),
-      reel(view.scene, 43, 14, 109, -0.27),
+      reel(view.scene, -125, -57, 79, -0.16),
+      reel(view.scene, 46, 14, 113, -0.31),
     ];
     let speed = 0,
       raf,
@@ -129,6 +181,9 @@ export default function FilmReels({ motion }) {
     return () => {
       events.forEach((e) => hot.removeEventListener(e, sync));
       cancelAnimationFrame(raf);
+      for (const wheel of wheels)
+        for (const part of wheel.children)
+          if (Array.isArray(part.material)) part.material[0].dispose();
       view.dispose();
     };
   }, [motion]);

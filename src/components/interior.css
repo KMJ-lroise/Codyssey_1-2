@@ -1142,7 +1142,7 @@ svg.instrument {
   .seaScreen::before {
   filter: url(#screenWave);
   opacity: 0.95;
-  animation: causticGlint 3.4s ease-in-out infinite alternate;
+  transform: scale(1.12);
 }
 .motion
   .projects
@@ -1151,14 +1151,43 @@ svg.instrument {
   img.lit {
   filter: url(#screenWave);
 }
-@keyframes causticGlint {
-  from {
-    transform: scale(1.07) translate(-1%, -1%);
+.motion
+  .projects
+  .scenery:has(.writeHot:is(:hover, :focus-visible))
+  .projectedLight {
+  transform-origin: 75.2% 48%;
+  animation: projectionPulse 1.47s linear infinite;
+  filter: brightness(1.25) blur(1px);
+}
+@keyframes projectionPulse {
+  0%,
+  100%,
+  29%,
+  54%,
+  77% {
+    opacity: 0.84;
+    transform: scaleY(1.04);
   }
-  to {
-    transform: scale(1.1) translate(1%, 1%);
+  12%,
+  43%,
+  82% {
+    opacity: 0.62;
+    transform: scaleY(0.96);
+  }
+  16%,
+  48%,
+  88% {
+    opacity: 1;
+    transform: scaleY(1.09);
+  }
+  36%,
+  67%,
+  94% {
+    opacity: 0.73;
+    transform: scaleY(1);
   }
 }
+
 @keyframes underwater {
   0% {
     transform: skewX(-2deg);
@@ -1220,4 +1249,9 @@ svg.instrument {
     7.63% 50.5%,
     7.4% 50.3%
   );
+}
+
+.seaScreen {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1672 941' preserveAspectRatio='none'%3E%3Cfilter id='a'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3Cpath filter='url(%23a)' d='M151 310L470 412L463 583L180 573L180 505L129 486Z'/%3E%3C/svg%3E");
+  mask-size: 100% 100%;
 }

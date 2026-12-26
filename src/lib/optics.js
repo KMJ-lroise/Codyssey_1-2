@@ -59,13 +59,18 @@ export function optics(canvas, source, motion, mask) {
  inside*=1.-max(max(stone,lamp),smoothstep(floorY-2.,floorY+2.,p.y));
  // The upper colonnade continues under the outer bezel. Keep the sunlit sky
  // through the western arcade, and preserve the stonework in front of it.
- if(p.x>210. && p.x<365. && p.y>222. && p.y<377.){
-   float k=smoothstep(213.,320.,p.x)*(1.-smoothstep(325.,362.,p.y));
-   q.x-=k*41.;
+ // Carry the lamp and balustrade around the curve with the next, smaller bay.
+ vec2 bay=q;
+ float blend=0.;
+ float west=smoothstep(254.,265.,p.x)*(1.-smoothstep(321.,360.,p.x));
+ if(p.y>227. && p.y<422. && west>0.){
+   bay=vec2(192.+(p.x-263.)*1.12,270.+(p.y-302.)*1.08);
+   blend=west*smoothstep(227.,253.,p.y)*(1.-smoothstep(368.,422.,p.y));
  }
  vec3 color=sampleAt(q);
  vec2 off=vec2(.9,0.);
  color+=.2*(4.*color-sampleAt(q+off)-sampleAt(q-off)-sampleAt(q+off.yx)-sampleAt(q-off.yx));
+ color=mix(color,sampleAt(bay),blend);
  float day=smoothstep(208.,213.,p.x)*(1.-smoothstep(247.,252.,p.x))*smoothstep(349.,370.,p.y)*(1.-smoothstep(491.,508.,p.y));
  color=mix(color,sampleAt(vec2(148.+.42*(p.x-244.),355.+.31*(p.y-350.))),day);
  vec2 starUV=floor(p*.84);
@@ -77,20 +82,34 @@ export function optics(canvas, source, motion, mask) {
  g.y-=dot(shift,vec2(sin(.72*t),cos(.72*t)))*5.2;
  float l=287.+max(0.,g.y-351.)*.585;
  float r=1237.-max(0.,g.y-350.)*.51;
- float clean=smoothstep(l-6.,l+5.,g.x)*(1.-smoothstep(r-3.,r+8.,g.x));
- clean*=1.-smoothstep(654.,659.,g.y);
+ float clean=smoothstep(l-6.,l+5.,g.x)*(1.-smoothstep(r-26.,r+5.,g.x));
+ clean*=1.-smoothstep(650.,660.,g.y);
  // Stone belongs to the foreground, never to the projected image.
  float anchors=smoothstep(218.,246.,abs(g.x-790.))*smoothstep(575.,593.,g.y);
  clean*=1.-anchors;
  vec3 inset=sampleAt(g);
  inset+=.16*(4.*inset-sampleAt(g+off)-sampleAt(g-off)-sampleAt(g+off.yx)-sampleAt(g-off.yx));
- float side=smoothstep(.935,.998,aperture)*smoothstep(233.,301.,p.y);
+ float side=smoothstep(.963,1.,aperture)*smoothstep(233.,301.,p.y);
+ space=mix(space,sampleAt(vec2(775.+52.*sin(.014*p.x+.008*p.y),238.+13.*cos(.025*p.y-.004*p.x))),.42);
+ clean*=1.-smoothstep(619.,656.,g.y)*smoothstep(182.,245.,abs(g.x-790.));
  vec3 cosmos=mix(space,inset,clean*(1.-side));
  cosmos+=vec3(.25,.102,.028)*exp(-.027*length(vec2(lampX,p.y-619.)));
  cosmos+=vec3(.32,.18,.14)*exp(-.046*abs(p.y-floorY));
- // Suppress the original shards in the gap between the bezels.
- float gap=1.-smoothstep(.99,1.005,length(delta/vec2(516.,290.)));
- color=mix(color,space,gap*smoothstep(240.,315.,p.y)*(1.-smoothstep(596.,620.,p.y)));
+ // Open air between the rings. Reuse clear areas of the original sky
+ // and keep the bases and lamps in front of both rims.
+ float outer=length(delta/vec2(516.,290.));
+ float gap=smoothstep(.983,1.,aperture)*(1.-smoothstep(.995,1.01,outer));
+ vec3 air=sampleAt(vec2(p.x,87.+.18*p.y));
+ if(p.x<793.){
+   vec3 sun=sampleAt(vec2(224.+14.*sin(.031*p.x),419.+.61*(p.y-421.)));
+   float window=smoothstep(320.,331.,p.x)*(1.-smoothstep(403.,438.,p.x))*smoothstep(488.,521.,p.y)*(1.-smoothstep(581.,597.,p.y));
+   color=mix(color,sun,window);
+   air=mix(air,sun,smoothstep(315.,469.,p.y));
+   if(wave>0.) color+=vec3(.16,.14,.09)*wave*exp(-pow(abs(q.x-361.)/43.,2.)-abs(q.y-758.)*.009);
+ }else{
+   air=mix(air,sampleAt(vec2(1375.+12.*sin(.02*p.x),409.+.35*(p.y-420.))),smoothstep(322.,545.,p.y));
+ }
+ color=mix(color,air,gap*(1.-smoothstep(599.,625.,p.y))*(1.-blend));
  color=mix(color,cosmos,inside);
  // Reflected arcs are foreshortened and broken up by the same surface current.
  if(wave>0.){

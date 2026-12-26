@@ -24,26 +24,47 @@ export function Screen({ covers, motion }) {
         aria-hidden="true"
         style={{ position: "absolute" }}
       >
-        <filter id="screenWave" x="-10%" width="120%" y="-10%" height="120%">
+        <filter
+          id="screenWave"
+          primitiveUnits="objectBoundingBox"
+          x="-60%"
+          width="180%"
+          y="-10%"
+          height="120%"
+        >
           <feTurbulence
             type="fractalNoise"
-            baseFrequency=".012 .036"
+            baseFrequency=".012 .035"
             numOctaves="2"
-            result="noise"
-          >
+            stitchTiles="stitch"
+            x="0%"
+            y="0%"
+            width="50%"
+            height="100%"
+            result="tile"
+          />
+          <feTile
+            in="tile"
+            x="-60%"
+            width="180%"
+            y="0%"
+            height="100%"
+            result="current"
+          />
+          <feOffset in="current" result="noise">
             {motion && (
               <animate
-                attributeName="baseFrequency"
-                values=".012 .036;.018 .048;.012 .036"
-                dur="4.5s"
+                attributeName="dx"
+                values="0;0.5"
+                dur="6s"
                 repeatCount="indefinite"
               />
             )}
-          </feTurbulence>
+          </feOffset>
           <feDisplacementMap
             in="SourceGraphic"
             in2="noise"
-            scale="25"
+            scale=".072"
             xChannelSelector="R"
             yChannelSelector="G"
           />
