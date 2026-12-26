@@ -18,6 +18,7 @@ export function Screen({ covers, motion }) {
   }, [motion, covers.length]);
   return (
     <>
+      <div className="surfaceLight" />
       <div className="seaScreen" aria-hidden="true">
         {covers.map(
           (c, i) =>
@@ -31,7 +32,7 @@ export function Screen({ covers, motion }) {
         )}
       </div>
       <Ocean motion={motion} />
-      <div className="oceanGlow" />
+      <div className="projectedLight" />
     </>
   );
 }

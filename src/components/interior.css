@@ -1052,3 +1052,60 @@ svg.instrument {
   height: 100%;
   pointer-events: none;
 }
+.seaScreen {
+  background: url("../caustics.webp") center/100% 100%;
+}
+.surfaceLight,
+.projectedLight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: url("../projects.webp") center/100% 100%;
+  opacity: 0.26;
+}
+.surfaceLight {
+  mask-image: radial-gradient(ellipse 42% 52% at 48% 0%, black, transparent);
+}
+.projectedLight {
+  mask-image: radial-gradient(ellipse 30% 14% at 66% 48%, black, transparent);
+  clip-path: polygon(75.3% 45%, 75.3% 50%, 30% 68%, 30% 29%);
+}
+.motion .surfaceLight {
+  animation: underwater 5.6s ease-in-out infinite alternate;
+}
+.motion .projectedLight {
+  animation: showing 1.47s linear infinite;
+}
+@keyframes underwater {
+  0% {
+    transform: skewX(-1.2deg);
+    opacity: 0.12;
+  }
+  48% {
+    opacity: 0.38;
+  }
+  100% {
+    transform: skewX(1.5deg);
+    opacity: 0.2;
+  }
+}
+@keyframes showing {
+  0%,
+  100% {
+    opacity: 0.23;
+  }
+  15%,
+  62% {
+    opacity: 0.36;
+  }
+  25%,
+  47%,
+  89% {
+    opacity: 0.16;
+  }
+  53%,
+  79% {
+    opacity: 0.31;
+  }
+}

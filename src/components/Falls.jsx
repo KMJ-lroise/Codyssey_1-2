@@ -182,19 +182,67 @@ export default function Falls({ trip }) {
             source,
             "M675 267 H716 V304 L753 313 L772 322 L800 345 L814 356 V389 H675Z M887 357 L923 338 L943 309 L963 299 V264 H1015 V390 H887Z",
           );
-          // Complete the missing rear bays using the intact shaft and arch from the east side.
-          for (const x of [779, 813, 881, 915]) {
-            b.drawImage(source, 927, 331, 16, 58, x - 7, 338, 14, 50);
-            b.drawImage(source, 924, 320, 22, 14, x - 10, 327, 20, 13);
+          // Restore the continuous rear wall and use one capital per column.
+          patch(
+            b,
+            dark ? dark[2] : blank,
+            "M754 313 H935 V333 H898 V380 H799 V336 H754Z",
+          );
+          b.drawImage(
+            dark ? dark[2] : blank,
+            803,
+            338,
+            88,
+            43,
+            793,
+            334,
+            130,
+            47,
+          );
+          const shafts = [779, 813, 881, 915];
+          for (const x of shafts) {
+            b.drawImage(
+              dark ? dark[2] : blank,
+              898,
+              335,
+              12,
+              54,
+              x - 7,
+              332,
+              14,
+              56,
+            );
+            b.drawImage(
+              dark ? dark[2] : blank,
+              896,
+              318,
+              16,
+              20,
+              x - 8,
+              313,
+              16,
+              21,
+            );
+            b.drawImage(source, 896, 299, 16, 20, x - 8, 298, 16, 20);
           }
           for (const x of [779, 813, 847, 881]) {
-            b.drawImage(source, 937, 318, 30, 23, x, 323, 34, 19);
+            b.drawImage(
+              dark ? dark[2] : blank,
+              905,
+              322,
+              29,
+              18,
+              x,
+              311,
+              34,
+              19,
+            );
           }
           for (const [x, y] of [
-            [779, 326],
-            [813, 326],
-            [881, 326],
-            [915, 326],
+            [779, 305],
+            [813, 305],
+            [881, 305],
+            [915, 305],
             [698, 280],
             [711, 296],
             [747, 307],

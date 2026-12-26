@@ -172,6 +172,9 @@ export function instrument(scene, inside) {
   aura(core, 0, -22, 36, 60, 0xff9731, 0.25);
   aura(root, 0, -23, -41, 136, 0xff8626, 0.4);
   if (!inside) {
+    tube(root, gold, 0, -115, 0, 19, 21, "y", 12);
+    for (const y of [-108, -119, -123, -125])
+      tube(root, bright, 0, y, 0, y < -118 ? 22 : 16, 2);
     tube(root, gold, 0, -88, 0, 4, 39, "y", 2);
     for (const y of [-77, -86, -97, -101]) tube(root, bright, 0, y, 0, 7, 2);
     ball(root, bright, 0, -80, 0, 6);
@@ -254,8 +257,8 @@ export function instrument(scene, inside) {
       aura(end, 0, 0, 12, 66, 0xffb253, 0.78);
     }
     for (const outer of [true, false]) {
-      const carrier = group(scene, -13, 87, outer ? -280 : -250);
-      carrier.scale.set(outer ? 0.984 : 0.929, outer ? 0.587 : 0.544, 1);
+      const carrier = group(scene, 0, 87, outer ? -280 : -250);
+      carrier.scale.set(outer ? 0.984 : 0.925, outer ? 0.55 : 0.526, 1);
       const rim = group(carrier);
       rims.push(rim);
       const metal = scaleMaterial();
@@ -309,9 +312,9 @@ export function instrument(scene, inside) {
       side: T.DoubleSide,
     });
     for (const [x, y, w, h] of [
-      [793, 835, 1586, 372],
-      [470, 641, 88, 32],
-      [1113, 641, 88, 32],
+      [793, 830, 1586, 380],
+      [470, 643, 91, 36],
+      [1113, 643, 86, 36],
       [537, 631, 14, 48],
       [1043, 631, 14, 48],
     ]) {
@@ -324,15 +327,8 @@ export function instrument(scene, inside) {
         50,
       ).renderOrder = -5;
     }
-    for (const x of [361, 1219]) {
-      const cap = group(scene, x - 793, 496 - (x === 361 ? 524 : 483), -300);
-      tube(cap, gold, 0, 0, 0, 13, 6);
-      tube(cap, bright, 0, 4, 0, 9, 4);
-      ball(cap, bright, 0, 10, 0, 6);
-      gleam(cap, 0, 11, 8, 46);
-    }
     for (const a of [0.43, 1.04, 2.31, 2.85, 3.5, 5.81])
-      gleam(scene, 516 * Math.cos(a) - 13, 87 + 308 * Math.sin(a), -200, 58);
+      gleam(scene, 516 * Math.cos(a), 87 + 289 * Math.sin(a), -200, 58);
   }
   return (t) => {
     gleams.forEach(([light, point], i) => {

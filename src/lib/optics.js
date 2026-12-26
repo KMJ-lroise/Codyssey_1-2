@@ -52,6 +52,16 @@ export function optics(canvas, source, motion, mask) {
  vec3 color=sampleAt(q);
  vec2 off=vec2(.9,0.);
  color+=.21*(4.*color-sampleAt(q+off)-sampleAt(q-off)-sampleAt(q+off.yx)-sampleAt(q-off.yx));
+ // Only the cosmos is visible through the aperture, even at the two arcades.
+ vec2 local=(p-vec2(793.,409.))/vec2(486.,277.);
+ float inside=1.-smoothstep(.995,1.008,length(local));
+ float left=1.-smoothstep(0.,14.,p.x-(p.y*.55+95.));
+ float right=smoothstep(0.,13.,p.x-(1484.-p.y*.59));
+ float mask=inside*max(left,right)*smoothstep(290.,325.,p.y)*(1.-smoothstep(607.,623.,p.y));
+ vec2 starUV=floor(p*.84);
+ float noise=fract(sin(dot(starUV,vec2(12.9898,78.233)))*43758.);
+ vec3 space=vec3(.055,.063,.232)+vec3(.064,.057,.15)*(.5+.5*sin(.024*p.y+.015*p.x))+.56*pow(noise,195.);
+ color=mix(color,space,mask);
  float d=length((p-vec2(780.,745.))*vec2(1.,3.2));
  float crest=sin(.085*d-1.45*t);
  color+=wave*(.042*crest+.088*pow(max(0.,crest),14.))*vec3(.69,.83,1.);
