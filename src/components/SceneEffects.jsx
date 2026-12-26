@@ -18,6 +18,37 @@ export function Screen({ covers, motion }) {
   }, [motion, covers.length]);
   return (
     <>
+      <svg
+        width="0"
+        height="0"
+        aria-hidden="true"
+        style={{ position: "absolute" }}
+      >
+        <filter id="screenWave" x="-10%" width="120%" y="-10%" height="120%">
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency=".012 .036"
+            numOctaves="2"
+            result="noise"
+          >
+            {motion && (
+              <animate
+                attributeName="baseFrequency"
+                values=".012 .036;.018 .048;.012 .036"
+                dur="4.5s"
+                repeatCount="indefinite"
+              />
+            )}
+          </feTurbulence>
+          <feDisplacementMap
+            in="SourceGraphic"
+            in2="noise"
+            scale="25"
+            xChannelSelector="R"
+            yChannelSelector="G"
+          />
+        </filter>
+      </svg>
       <div className="surfaceLight" />
       <div className="seaScreen" aria-hidden="true">
         {covers.map(
@@ -156,6 +187,18 @@ export function Observatory({ motion }) {
       <div className="pillars" />
       {[
         [9, 49],
+        [4.2, 51],
+        [17.9, 46],
+        [19.1, 57],
+        [11.6, 54],
+        [14, 72],
+        [18.7, 87],
+        [9, 79],
+        [4, 76],
+        [83, 85],
+        [86, 74],
+        [91, 81],
+        [96, 71],
         [18.6, 43],
         [14, 54],
         [22, 56],
@@ -165,7 +208,7 @@ export function Observatory({ motion }) {
         [84, 58],
       ].map(([x, y], i) => (
         <i
-          key={x}
+          key={x + "-" + y}
           className="gemSpark"
           style={{
             left: x + "%",

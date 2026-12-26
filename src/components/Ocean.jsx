@@ -1,9 +1,10 @@
+import FilmReels from "./FilmReels";
 import { useEffect, useRef } from "react";
 import { ray } from "../lib/manta";
-const { sin, cos, pow } = Math,
+const { sin, cos } = Math,
   tau = 2 * Math.PI;
 const vents = new Path2D(
-  "M0 0H1267V514Q1207 531 1167 552L1101 559L1040 549V451Q924 373 795 466L717 450L607 397L570 359L473 310L400 215L0 105Z M552 542V466Q577 411 604 464L600 541Z M639 566V491Q660 450 683 493V541Z M828 575V497Q853 449 882 497V573Z M951 550V482Q975 438 1000 484V551Z",
+  "M0 0H1267V514Q1207 531 1167 552L1101 559L1040 549V451Q924 373 795 466L717 450L607 397L570 359L473 310L400 215L0 105Z M552 550V466Q577 411 604 464L600 558Q568 542 552 550Z M639 566V491Q660 450 683 493V541Z M828 579V497Q853 449 882 497V570L849 588Z M951 550V482Q975 438 1000 484V551Z",
 );
 // Screen parapet, distant arch cutouts and the projector are at different depths.
 const shoal = new Path2D(
@@ -72,8 +73,81 @@ function fish(c, x, y, size, angle, type, beat) {
   c.fill();
   c.restore();
 }
+function rays(c, t) {
+  c.save();
+  c.globalCompositeOperation = "lighter";
+  // The bright surface splits into moving, soft-sided pencils of light.
+  for (let i = 0; i < 31; i++) {
+    const origin = 402 + 25 * i + 12 * sin(0.83 * t + i),
+      phase = i * 7.37,
+      length = 325 + 124 * cos(phase + 0.52 * t),
+      width = 13 + 19 * (1 + cos(phase)),
+      slant =
+        (origin - 814) * 0.0014 +
+        0.123 * sin(0.82 * t + phase) +
+        0.04 * cos(0.49 * t + i);
+    c.save();
+    c.translate(origin, 0);
+    c.transform(1, 0, slant, 1, 0, 0);
+    const light = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    light.addColorStop(0, "#a6faff");
+    light.addColorStop(0.37, "#6deaff8a");
+    light.addColorStop(1, "#3ccaff00");
+    c.globalAlpha = 0.045 + 0.11 * (1 + sin(1.2 * t + phase)) * 0.5;
+    c.scale(width, length);
+    c.fillStyle = light;
+    c.fillRect(-1, 0, 2, 1);
+    c.restore();
+  }
+  c.restore();
+}
+function bubbles(c, t) {
+  c.save();
+  for (let i = 1; i < 122; i++) {
+    const seed = sin(73 * i) * 1827.32,
+      frac = seed - Math.floor(seed);
+    const size = 1 + 6.9 * frac ** 3,
+      rate = 30 + 4 * size + 18 * cos(i * 173);
+    const y = 811 - ((t * rate + i * 135.77) % 835);
+    const x =
+      835 +
+      772 * sin(11.33 * i) +
+      17 * sin(0.9 * t + i * 0.45 + y * 0.012) +
+      3 * cos(2 * t + i);
+    const r = size * (1.04 - y * 0.00032);
+    c.save();
+    c.translate(x, y);
+    c.rotate(0.24 * sin(2.52 * t + i));
+    c.scale(1 + 0.09 * sin(t * 3 + i), 0.91 + 0.14 * cos(t * 3 + i));
+    c.globalAlpha =
+      Math.max(0, Math.min(0.77, (805 - y) / 182)) * (0.46 + 0.32 * frac);
+    const g = c.createRadialGradient(-0.15 * r, 0.14 * r, 0, 0, 0, r);
+    g.addColorStop(0, "#00548700");
+    g.addColorStop(0.72, "#00294c45");
+    g.addColorStop(0.91, "#97ecff91");
+    g.addColorStop(1, "#e1ffff05");
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, 0, r, 0, tau);
+    c.fill();
+    for (const [a, b, w, col] of [
+      [3.79, 4.83, 0.18, "#fff"],
+      [0.51, 1.88, 0.12, "#a2eaff"],
+      [3.46, 3.64, 0.14, "#fff"],
+    ]) {
+      c.strokeStyle = col;
+      c.lineWidth = w * r;
+      c.beginPath();
+      c.arc(0, 0, 0.81 * r, a, b);
+      c.stroke();
+    }
+    c.restore();
+  }
+  c.restore();
+}
 function ocean(c, t) {
   c.clearRect(0, 0, 1672, 941);
+  rays(c, t);
   c.save();
   c.clip(vents);
   for (const [x, y, h, period, offset] of [
@@ -84,18 +158,19 @@ function ocean(c, t) {
     const phase = (t + offset) % period;
     if (phase > 8) continue;
     for (let k = 0; k < 132; k++) {
-      const a = (phase - k * 0.032 - 0.029 * sin(k * 43)) / 3.45;
+      const jitter = (sin(k * 25.31) + cos(18.62 * k)) * 0.048;
+      const a = (phase - k * 0.0315 - jitter) / (3.5 + 0.32 * cos(k * 199));
       if (a <= 0 || a >= 1) continue;
-      const r = 6 + a * (38 + 13 * sin(k * 73)),
+      const r = 9 + a * (38 + 13 * sin(k * 73)),
         dx =
           x +
           (sin(k * 35) + sin(0.76 * t + a * 7) + 0.5 * cos(9 * a - t)) * a * 21,
-        dy = y - a * h + sin(k * 23) * a * 24;
+        dy = y - a * h + sin(k * 23) * a * 37;
       const g = c.createRadialGradient(dx, dy, 0, dx, dy, r);
       g.addColorStop(
         0,
         "rgba(224,250,255," +
-          0.24 * (1 - a ** 2) * (0.7 + 0.3 * cos(12 * a - t)) +
+          0.19 * (1 - a ** 2) * (0.83 + 0.17 * sin(k * 78)) +
           ")",
       );
       g.addColorStop(1, "#97ecff00");
@@ -167,27 +242,7 @@ function foreground(c, t) {
   }
   c.restore();
   c.globalAlpha = 1;
-  for (let i = 0; i < 103; i++) {
-    let r = 1.2 + 6 * pow(0.5 + 0.5 * sin(i * 74), 3),
-      y = 790 - ((i * 139 + t * (25 + 27 * (1 + sin(41 * i)) + r * 3)) % 810);
-    let x = ((i * 353) % 1650) + 12 * sin(t * 1.3 + i + y * 0.012);
-    c.globalAlpha = Math.min(0.78, Math.max(0, (790 - y) / 155)) * 0.77;
-    const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, "#02314c25");
-    g.addColorStop(0.68, "#72daff22");
-    g.addColorStop(0.94, "#c1f7ffbc");
-    g.addColorStop(1, "#baf5ff11");
-    c.fillStyle = g;
-    c.beginPath();
-    c.arc(x, y, r, 0, tau);
-    c.fill();
-    c.strokeStyle = "#fff";
-    c.lineWidth = r * 0.16;
-    c.beginPath();
-    c.arc(x, y, r * 0.73, 3.7, 4.55);
-    c.stroke();
-  }
-  c.globalAlpha = 1;
+  bubbles(c, t);
 }
 export default function Ocean({ motion }) {
   const water = useRef(),
@@ -249,6 +304,7 @@ export default function Ocean({ motion }) {
         ref={manta}
         aria-hidden="true"
       />
+      <FilmReels motion={motion} />
       <canvas
         className="oceanLife"
         width="1672"

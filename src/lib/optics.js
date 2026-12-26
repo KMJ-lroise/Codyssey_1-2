@@ -47,24 +47,63 @@ export function optics(canvas, source, motion, mask) {
  float shore=max(632.,690.+68.*sqrt(max(0.,1.-x*x))-72.*smoothstep(.98,1.02,x));
  float wave=smoothstep(shore,shore+13.,p.y);
  q+=wave*(ripple(p,vec2(790.,737.),0.,t)+ripple(p,vec2(251.,685.),1.8,t*.83)+ripple(p,vec2(1380.,672.),4.,t*.92));
- vec2 shift=texture2D(glass,uvAt(q)).rg*2.-1.;
- q.y-=dot(shift,vec2(sin(.72*t),cos(.72*t)))*5.2;
+ vec2 center=vec2(793.,409.);
+ vec2 delta=p-center;
+ float aperture=length(delta/vec2(488.,278.));
+ float inside=1.-smoothstep(.992,1.005,aperture);
+ float ax=abs(p.x-791.);
+ float floorY=660.-18.*smoothstep(178.,368.,ax);
+ float stone=smoothstep(264.,277.,ax)*smoothstep(620.,626.,p.y);
+ float lampX=min(abs(p.x-538.),abs(p.x-1040.));
+ float lamp=(1.-smoothstep(10.,17.,lampX))*smoothstep(596.,609.,p.y);
+ inside*=1.-max(max(stone,lamp),smoothstep(floorY-2.,floorY+2.,p.y));
+ // The upper colonnade continues under the outer bezel. Keep the sunlit sky
+ // through the western arcade, and preserve the stonework in front of it.
+ if(p.x>210. && p.x<365. && p.y>222. && p.y<377.){
+   float k=smoothstep(213.,320.,p.x)*(1.-smoothstep(325.,362.,p.y));
+   q.x-=k*41.;
+ }
  vec3 color=sampleAt(q);
  vec2 off=vec2(.9,0.);
- color+=.21*(4.*color-sampleAt(q+off)-sampleAt(q-off)-sampleAt(q+off.yx)-sampleAt(q-off.yx));
- // Only the cosmos is visible through the aperture, even at the two arcades.
- vec2 local=(p-vec2(793.,409.))/vec2(487.,278.);
- float inside=1.-smoothstep(.995,1.008,length(local));
- float left=1.-smoothstep(0.,14.,p.x-(p.y*.55+98.));
- float right=smoothstep(0.,13.,p.x-(1452.-p.y*.55));
- float sides=max(left,right);
- sides=max(sides,smoothstep(1206.,1220.,p.x)*(1.-smoothstep(312.,343.,p.y)));
- sides=max(sides,1.-smoothstep(0.,9.,p.x-316.));
- float mask=inside*sides*smoothstep(230.,260.,p.y)*(1.-smoothstep(607.,623.,p.y));
+ color+=.2*(4.*color-sampleAt(q+off)-sampleAt(q-off)-sampleAt(q+off.yx)-sampleAt(q-off.yx));
+ float day=smoothstep(208.,213.,p.x)*(1.-smoothstep(247.,252.,p.x))*smoothstep(349.,370.,p.y)*(1.-smoothstep(491.,508.,p.y));
+ color=mix(color,sampleAt(vec2(148.+.42*(p.x-244.),355.+.31*(p.y-350.))),day);
  vec2 starUV=floor(p*.84);
  float noise=fract(sin(dot(starUV,vec2(12.9898,78.233)))*43758.);
  vec3 space=vec3(.055,.063,.232)+vec3(.064,.057,.15)*(.5+.5*sin(.024*p.y+.015*p.x))+.56*pow(noise,195.);
- color=mix(color,space,mask);
+ // Inside the aperture reproject the whole set, including the six media masks.
+ vec2 g=center+delta/vec2(.89,.944);
+ vec2 shift=texture2D(glass,uvAt(g)).rg*2.-1.;
+ g.y-=dot(shift,vec2(sin(.72*t),cos(.72*t)))*5.2;
+ float l=287.+max(0.,g.y-351.)*.585;
+ float r=1237.-max(0.,g.y-350.)*.51;
+ float clean=smoothstep(l-6.,l+5.,g.x)*(1.-smoothstep(r-3.,r+8.,g.x));
+ clean*=1.-smoothstep(654.,659.,g.y);
+ // Stone belongs to the foreground, never to the projected image.
+ float anchors=smoothstep(218.,246.,abs(g.x-790.))*smoothstep(575.,593.,g.y);
+ clean*=1.-anchors;
+ vec3 inset=sampleAt(g);
+ inset+=.16*(4.*inset-sampleAt(g+off)-sampleAt(g-off)-sampleAt(g+off.yx)-sampleAt(g-off.yx));
+ float side=smoothstep(.935,.998,aperture)*smoothstep(233.,301.,p.y);
+ vec3 cosmos=mix(space,inset,clean*(1.-side));
+ cosmos+=vec3(.25,.102,.028)*exp(-.027*length(vec2(lampX,p.y-619.)));
+ cosmos+=vec3(.32,.18,.14)*exp(-.046*abs(p.y-floorY));
+ // Suppress the original shards in the gap between the bezels.
+ float gap=1.-smoothstep(.99,1.005,length(delta/vec2(516.,290.)));
+ color=mix(color,space,gap*smoothstep(240.,315.,p.y)*(1.-smoothstep(596.,620.,p.y)));
+ color=mix(color,cosmos,inside);
+ // Reflected arcs are foreshortened and broken up by the same surface current.
+ if(wave>0.){
+   vec2 mirror=vec2(q.x+4.*sin(q.y*.67+t),660.-(q.y-660.)*.93);
+   for(int j=0;j<2;j++){
+     vec2 radii=j==0?vec2(516.,290.):vec2(488.,278.);
+     vec2 m=(mirror-center)/radii;
+     float distanceToRing=abs(length(m)-1.)*360.;
+     color*=1.-wave*.5*exp(-distanceToRing*.105);
+     float glint=.62+.38*cos(48.*(atan(m.y,m.x)+(j==0?.067:-.091)*t));
+     color+=vec3(1.,.69,.28)*wave*(.48+glint)*(.86*exp(-distanceToRing*.32)+.115*exp(-distanceToRing*.082));
+   }
+ }
  float d=length((p-vec2(780.,745.))*vec2(1.,3.2));
  float crest=sin(.085*d-1.45*t);
  color+=wave*(.042*crest+.088*pow(max(0.,crest),14.))*vec3(.69,.83,1.);

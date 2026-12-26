@@ -248,7 +248,7 @@ export function instrument(scene, inside) {
   if (inside) {
     // Elliptical housing, with its own physically rotating engraved bezel.
 
-    for (const x of [-326, 320]) {
+    for (const x of [-322, 305]) {
       const end = group(scene, x, -115, -220);
       tube(end, gold, 0, -19, 0, 6, 19);
       hoop(end, bright, 29, 2.3);
@@ -288,7 +288,7 @@ export function instrument(scene, inside) {
         );
       }
       // Leave the bottom of the arch behind the stage.
-      const cut = new T.Plane(new T.Vector3(0, 1, 0), 182);
+      const cut = new T.Plane(new T.Vector3(0, 1, 0), 168);
       batch(rim);
       rim.traverse((o) => {
         if (o.material) {
@@ -311,22 +311,72 @@ export function instrument(scene, inside) {
       colorWrite: false,
       side: T.DoubleSide,
     });
-    for (const [x, y, w, h] of [
-      [793, 830, 1586, 380],
-      [470, 643, 91, 36],
-      [1113, 643, 86, 36],
-      [537, 631, 14, 48],
-      [1043, 631, 14, 48],
-    ]) {
-      mesh(
-        scene,
-        new T.PlaneGeometry(w, h),
-        occluder,
-        x - 793,
-        496 - y,
-        50,
-      ).renderOrder = -5;
+    function silhouette(points) {
+      const shape = new T.Shape(
+        points.map(([x, y]) => new T.Vector2(x - 793, 496 - y)),
+      );
+      mesh(scene, new T.ShapeGeometry(shape), occluder, 0, 0, 50).renderOrder =
+        -5;
     }
+    // The anchor bases taper inward. Their lamps and feet project past the shaft.
+    for (const [x, sign] of [
+      [471, 1],
+      [1097, -1],
+    ]) {
+      silhouette(
+        [
+          [-46, 626],
+          [-2, 623],
+          [44, 626],
+          [42, 634],
+          [39, 636],
+          [40, 655],
+          [53, 660],
+          [55, 679],
+          [-61, 679],
+          [-59, 660],
+          [-42, 656],
+          [-40, 636],
+          [-46, 632],
+        ].map(([dx, y]) => [x + sign * dx, y]),
+      );
+    }
+    for (const x of [538, 1040]) {
+      silhouette(
+        [
+          [-2, 608],
+          [3, 608],
+          [8, 618],
+          [4, 629],
+          [12, 632],
+          [12, 638],
+          [6, 640],
+          [7, 665],
+          [16, 669],
+          [16, 683],
+          [-16, 683],
+          [-16, 669],
+          [-7, 665],
+          [-6, 640],
+          [-12, 638],
+          [-12, 632],
+          [-4, 629],
+          [-8, 618],
+        ].map(([dx, y]) => [x + dx, y]),
+      );
+    }
+    silhouette([
+      [0, 642],
+      [458, 642],
+      [551, 654],
+      [615, 660],
+      [977, 660],
+      [1040, 654],
+      [1132, 642],
+      [1586, 642],
+      [1586, 992],
+      [0, 992],
+    ]);
     for (const a of [0.43, 1.04, 2.31, 2.85, 3.5, 5.81])
       gleam(scene, 516 * Math.cos(a), 87 + 290 * Math.sin(a), -200, 58);
   }

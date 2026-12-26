@@ -1128,20 +1128,35 @@ svg.instrument {
 .motion .seaScreen::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: inherit;
-  mix-blend-mode: screen;
-  transform-origin: 19% 50%;
-  animation: causticGlint 6s ease-in-out infinite alternate;
+  left: 6%;
+  top: 29%;
+  width: 25%;
+  height: 36%;
+  background: url("../caustics.webp") 8% 45.3125% / 400% 277.778%;
+  opacity: 0;
+  transition: opacity 0.55s;
+}
+.motion
+  .projects
+  .scenery:has(.listHot:is(:hover, :focus-visible))
+  .seaScreen::before {
+  filter: url(#screenWave);
+  opacity: 0.95;
+  animation: causticGlint 3.4s ease-in-out infinite alternate;
+}
+.motion
+  .projects
+  .scenery:has(.listHot:is(:hover, :focus-visible))
+  .seaScreen
+  img.lit {
+  filter: url(#screenWave);
 }
 @keyframes causticGlint {
   from {
-    transform: scale(1.06);
-    opacity: 0.08;
+    transform: scale(1.07) translate(-1%, -1%);
   }
   to {
-    transform: scale(1.1) skewX(1.5deg);
-    opacity: 0.26;
+    transform: scale(1.1) translate(1%, 1%);
   }
 }
 @keyframes underwater {
@@ -1175,4 +1190,34 @@ svg.instrument {
   79% {
     opacity: 0.34;
   }
+}
+.projects .embers {
+  display: none;
+}
+.reelPair {
+  position: absolute;
+  left: 74.1627%;
+  top: 11.796%;
+  width: 25.12%;
+  height: 32.52%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.38s;
+}
+.seaScreen {
+  clip-path: polygon(
+    8.74% 32.32%,
+    28.42% 43.42%,
+    27.98% 62.47%,
+    10.45% 61.34%,
+    10.8% 55%,
+    10.8% 54%,
+    9.6% 54%,
+    9.35% 53%,
+    8.4% 53%,
+    8.1% 52%,
+    7.57% 52%,
+    7.63% 50.5%,
+    7.4% 50.3%
+  );
 }

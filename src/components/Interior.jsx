@@ -27,6 +27,7 @@ function Gem({ item, slot, selected, visit }) {
   if (!url || url === broken) return null;
   return (
     <g
+      transform="translate(793 409) scale(.89 .944) translate(-793 -409)"
       role="link"
       tabIndex={0}
       aria-label={item.title + " 상세 보기"}

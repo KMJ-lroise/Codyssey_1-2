@@ -172,10 +172,10 @@ export default function Falls({ trip }) {
             dark ? dark[2] : blank,
             "M705 206 L770 193 Q840 143 925 185 L991 199 L986 279 L962 289 L955 306 L920 308 L913 329 L910 386 H773 V322 L738 305 L714 301Z",
           );
-          arcade(b, night);
+          arcade(b, dark ? dark[2] : blank);
           for (const [x, y] of [
-            [812, 311],
-            [876, 311],
+            [812, 305],
+            [876, 305],
             [779, 310],
             [904, 310],
             [698, 280],
