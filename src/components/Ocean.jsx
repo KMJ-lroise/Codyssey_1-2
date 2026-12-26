@@ -3,13 +3,24 @@ import { ray } from "../lib/manta";
 const { sin, cos, pow } = Math,
   tau = 2 * Math.PI;
 const vents = new Path2D(
-  "M470 0H1260V505L1140 525L1037 550V457Q912 345 795 478L718 449L615 404L552 372L470 270Z M554 557V476Q580 404 603 476V557Z M831 573V498Q853 448 881 498V573Z M950 549V483Q980 438 1000 482V549Z",
+  "M0 0H1267V514Q1207 531 1167 552L1101 559L1040 549V451Q924 373 795 466L717 450L607 397L570 359L473 310L400 215L0 105Z M552 542V466Q577 411 604 464L600 541Z M639 566V491Q660 450 683 493V541Z M828 575V497Q853 449 882 497V573Z M951 550V482Q975 438 1000 484V551Z",
+);
+// Screen parapet, distant arch cutouts and the projector are at different depths.
+const shoal = new Path2D(
+  "M0 0H1672V941H0Z M0 0H59L48 91L132 109L145 150Q244 82 417 231L451 283L550 339L530 606H0Z",
 );
 const colors = ["#93eaff", "#ffc455", "#fa7547", "#70ffce", "#888cff"];
 function fish(c, x, y, size, angle, type, beat) {
   c.save();
   c.translate(x, y);
   c.rotate(angle);
+  c.scale(0.97 + 0.055 * cos(beat), 1);
+  c.fillStyle = colors[type] + "ac";
+  c.beginPath();
+  c.moveTo(-6, -2);
+  c.quadraticCurveTo(-6, -6, -9, type === 4 ? -13 : -6);
+  c.lineTo(5, -3);
+  c.fill();
   c.scale(size, size * [0.8, 1.45, 2.2, 1.1, 1.8][type]);
   const tint = colors[type],
     g = c.createLinearGradient(0, -5, 0, 5);
@@ -43,6 +54,18 @@ function fish(c, x, y, size, angle, type, beat) {
   c.lineTo(-16 + 3 * sin(beat), 0);
   c.lineTo(-19 + 3 * sin(beat), 5);
   c.fill();
+  c.fillStyle = "#aff6ff9e";
+  c.beginPath();
+  c.moveTo(5, 0);
+  c.quadraticCurveTo(-5, 2, -5, 5 + 1.4 * sin(beat));
+  c.lineTo(2, 2);
+  c.fill();
+  c.strokeStyle = "#dcfcffa8";
+  c.lineWidth = 0.53;
+  c.beginPath();
+  c.moveTo(-10, -0.9);
+  c.quadraticCurveTo(5, -7, 13, -1);
+  c.stroke();
   c.fillStyle = "#02213b";
   c.beginPath();
   c.arc(10, -0.6, 1, 0, tau);
@@ -56,32 +79,43 @@ function ocean(c, t) {
   for (const [x, y, h, period, offset] of [
     [577, 570, 325, 11, 2],
     [853, 573, 354, 13, 8],
-    [1192, 535, 430, 15, 3],
+    [1192, 553, 452, 15, 3],
   ]) {
     const phase = (t + offset) % period;
     if (phase > 8) continue;
     for (let k = 0; k < 132; k++) {
       const a = (phase - k * 0.032 - 0.029 * sin(k * 43)) / 3.45;
       if (a <= 0 || a >= 1) continue;
-      const r = 9 + a * (29 + 11 * sin(k * 73)),
-        dx = x + (sin(k * 35) + sin(t + a * 7)) * a * 26,
+      const r = 6 + a * (38 + 13 * sin(k * 73)),
+        dx =
+          x +
+          (sin(k * 35) + sin(0.76 * t + a * 7) + 0.5 * cos(9 * a - t)) * a * 21,
         dy = y - a * h + sin(k * 23) * a * 24;
       const g = c.createRadialGradient(dx, dy, 0, dx, dy, r);
-      g.addColorStop(0, "rgba(224,250,255," + 0.21 * (1 - a ** 2) + ")");
+      g.addColorStop(
+        0,
+        "rgba(224,250,255," +
+          0.24 * (1 - a ** 2) * (0.7 + 0.3 * cos(12 * a - t)) +
+          ")",
+      );
       g.addColorStop(1, "#97ecff00");
       c.fillStyle = g;
       c.fillRect(dx - r, dy - r, r * 2, r * 2);
     }
   }
+  c.restore();
+  c.save();
+  c.clip(vents);
   for (let i = 0; i < 26; i++) {
     let u = (t * 0.073 + 1 - i * 0.023) % 1;
     if (u < 0) continue;
+    c.globalAlpha = 0.74 * Math.min(1, u * 14, (1 - u) * 9);
     fish(
       c,
-      860 - u * 595,
-      531 - 455 * u + 8 * sin(i * 78 + t),
+      855 - u * 759,
+      542 - 512 * u - 85 * sin(Math.PI * u) + 8 * sin(i * 78 + t),
       0.5 + 0.33 * u,
-      Math.PI + 0.65,
+      Math.PI + Math.atan((512 + 267 * cos(Math.PI * u)) / 759),
       1,
       i + t * 6,
     );
@@ -101,6 +135,7 @@ function ocean(c, t) {
     if (s === 1 && (x < 535 || x > 1240)) continue;
     c.globalAlpha =
       s === 1 ? Math.min(0.76, (x - 535) / 100, (1240 - x) / 100) : 0.87;
+    if (s !== 1) c.globalAlpha *= 0.75;
     fish(
       c,
       x,
@@ -111,13 +146,18 @@ function ocean(c, t) {
       t * 6 + i,
     );
   }
+}
+function foreground(c, t) {
+  c.clearRect(0, 0, 1672, 941);
+  c.save();
+  c.clip(shoal, "evenodd");
   for (let i = 0; i < 22; i++) {
     const u = (t * 108 + 660 - i * 43 + 1750) % 1750;
-    if (u > 1260) continue;
-    c.globalAlpha = Math.min(1, u / 90);
+    if (u > 1340) continue;
+    c.globalAlpha = Math.min(1, 0.55 + u / 1100);
     fish(
       c,
-      503 + u,
+      407 + u,
       416 + 59 * sin(u * 0.006 + t * 0.37) + 9 * sin(i * 73 + t),
       (0.72 + u * 0.00063) * (1 + 0.16 * sin(i * 21)),
       0.34 * cos(u * 0.006 + t * 0.37),
@@ -125,6 +165,7 @@ function ocean(c, t) {
       i + 6 * t,
     );
   }
+  c.restore();
   c.globalAlpha = 1;
   for (let i = 0; i < 103; i++) {
     let r = 1.2 + 6 * pow(0.5 + 0.5 * sin(i * 74), 3),
@@ -150,9 +191,11 @@ function ocean(c, t) {
 }
 export default function Ocean({ motion }) {
   const water = useRef(),
+    near = useRef(),
     manta = useRef();
   useEffect(() => {
     const ctx = water.current.getContext("2d"),
+      front = near.current.getContext("2d"),
       model = ray(manta.current);
     let raf,
       time = 0,
@@ -161,6 +204,7 @@ export default function Ocean({ motion }) {
       time += Math.min(0.1, (now - last) / 1000);
       last = now;
       ocean(ctx, motion ? time : 0);
+      foreground(front, motion ? time : 0);
       model?.draw(motion ? time : 0);
       if (motion || time < 2) raf = requestAnimationFrame(tick);
     }
@@ -179,7 +223,39 @@ export default function Ocean({ motion }) {
         ref={water}
         aria-hidden="true"
       />
-      <canvas className="oceanLife" ref={manta} aria-hidden="true" />
+      <svg
+        aria-hidden="true"
+        width="0"
+        height="0"
+        style={{ position: "absolute" }}
+      >
+        <defs>
+          <clipPath id="deep-water" clipPathUnits="objectBoundingBox">
+            <path
+              transform="scale(.000598086 .0010627)"
+              clipRule="evenodd"
+              d="M0 0H1672V941H0Z
+            M0 117L51 124L79 100L109 91L132 104L141 124L136 149L174 165L186 144L213 134L278 142L329 162L376 201L419 221L416 268L465 299L501 329L510 311L531 306L553 363L523 606H0Z
+            M1265 331C1264 233 1405 201 1405 303C1405 412 1266 438 1265 331Z
+            M1408 287C1405 126 1629 78 1613 242C1600 390 1416 423 1408 287Z
+            M1248 424L1310 422L1320 399L1565 360L1576 586L1314 583L1309 476L1248 474Z"
+            />
+          </clipPath>
+        </defs>
+      </svg>
+      <canvas
+        className="oceanLife"
+        style={{ clipPath: "url(#deep-water)" }}
+        ref={manta}
+        aria-hidden="true"
+      />
+      <canvas
+        className="oceanLife"
+        width="1672"
+        height="941"
+        ref={near}
+        aria-hidden="true"
+      />
     </>
   );
 }

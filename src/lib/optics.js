@@ -53,11 +53,14 @@ export function optics(canvas, source, motion, mask) {
  vec2 off=vec2(.9,0.);
  color+=.21*(4.*color-sampleAt(q+off)-sampleAt(q-off)-sampleAt(q+off.yx)-sampleAt(q-off.yx));
  // Only the cosmos is visible through the aperture, even at the two arcades.
- vec2 local=(p-vec2(793.,409.))/vec2(486.,277.);
+ vec2 local=(p-vec2(793.,409.))/vec2(487.,278.);
  float inside=1.-smoothstep(.995,1.008,length(local));
- float left=1.-smoothstep(0.,14.,p.x-(p.y*.55+95.));
- float right=smoothstep(0.,13.,p.x-(1484.-p.y*.59));
- float mask=inside*max(left,right)*smoothstep(290.,325.,p.y)*(1.-smoothstep(607.,623.,p.y));
+ float left=1.-smoothstep(0.,14.,p.x-(p.y*.55+98.));
+ float right=smoothstep(0.,13.,p.x-(1452.-p.y*.55));
+ float sides=max(left,right);
+ sides=max(sides,smoothstep(1206.,1220.,p.x)*(1.-smoothstep(312.,343.,p.y)));
+ sides=max(sides,1.-smoothstep(0.,9.,p.x-316.));
+ float mask=inside*sides*smoothstep(230.,260.,p.y)*(1.-smoothstep(607.,623.,p.y));
  vec2 starUV=floor(p*.84);
  float noise=fract(sin(dot(starUV,vec2(12.9898,78.233)))*43758.);
  vec3 space=vec3(.055,.063,.232)+vec3(.064,.057,.15)*(.5+.5*sin(.024*p.y+.015*p.x))+.56*pow(noise,195.);

@@ -31,8 +31,8 @@ export function Screen({ covers, motion }) {
             ),
         )}
       </div>
-      <Ocean motion={motion} />
       <div className="projectedLight" />
+      <Ocean motion={motion} />
     </>
   );
 }

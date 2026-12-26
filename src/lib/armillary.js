@@ -258,7 +258,7 @@ export function instrument(scene, inside) {
     }
     for (const outer of [true, false]) {
       const carrier = group(scene, 0, 87, outer ? -280 : -250);
-      carrier.scale.set(outer ? 0.984 : 0.925, outer ? 0.55 : 0.526, 1);
+      carrier.scale.set(outer ? 0.984 : 0.929, outer ? 0.553 : 0.529, 1);
       const rim = group(carrier);
       rims.push(rim);
       const metal = scaleMaterial();
@@ -328,7 +328,7 @@ export function instrument(scene, inside) {
       ).renderOrder = -5;
     }
     for (const a of [0.43, 1.04, 2.31, 2.85, 3.5, 5.81])
-      gleam(scene, 516 * Math.cos(a), 87 + 289 * Math.sin(a), -200, 58);
+      gleam(scene, 516 * Math.cos(a), 87 + 290 * Math.sin(a), -200, 58);
   }
   return (t) => {
     gleams.forEach(([light, point], i) => {

@@ -1,3 +1,4 @@
+import { arcade } from "../lib/arcade";
 import clearSky from "../sky.webp";
 import { express } from "../lib/express";
 
@@ -169,80 +170,14 @@ export default function Falls({ trip }) {
           patch(
             b,
             dark ? dark[2] : blank,
-            "M705 206 L770 193 Q840 143 925 185 L991 199 L986 279 L965 282 L965 298 L935 309 L922 338 L888 353 L865 360 L830 359 L798 345 L770 319 L750 309 L714 303 L704 295Z",
+            "M705 206 L770 193 Q840 143 925 185 L991 199 L986 279 L962 289 L955 306 L920 308 L913 329 L910 386 H773 V322 L738 305 L714 301Z",
           );
-        }
-        // Restore the back colonnade along its parapet, clear of the moving rings.
-        if (
-          ref.current.parentElement.querySelector(".brassOrbit")?.dataset
-            .model === "ready"
-        ) {
-          patch(
-            b,
-            source,
-            "M675 267 H716 V304 L753 313 L772 322 L800 345 L814 356 V389 H675Z M887 357 L923 338 L943 309 L963 299 V264 H1015 V390 H887Z",
-          );
-          // Restore the continuous rear wall and use one capital per column.
-          patch(
-            b,
-            dark ? dark[2] : blank,
-            "M754 313 H935 V333 H898 V380 H799 V336 H754Z",
-          );
-          b.drawImage(
-            dark ? dark[2] : blank,
-            803,
-            338,
-            88,
-            43,
-            793,
-            334,
-            130,
-            47,
-          );
-          const shafts = [779, 813, 881, 915];
-          for (const x of shafts) {
-            b.drawImage(
-              dark ? dark[2] : blank,
-              898,
-              335,
-              12,
-              54,
-              x - 7,
-              332,
-              14,
-              56,
-            );
-            b.drawImage(
-              dark ? dark[2] : blank,
-              896,
-              318,
-              16,
-              20,
-              x - 8,
-              313,
-              16,
-              21,
-            );
-            b.drawImage(source, 896, 299, 16, 20, x - 8, 298, 16, 20);
-          }
-          for (const x of [779, 813, 847, 881]) {
-            b.drawImage(
-              dark ? dark[2] : blank,
-              905,
-              322,
-              29,
-              18,
-              x,
-              311,
-              34,
-              19,
-            );
-          }
+          arcade(b, night);
           for (const [x, y] of [
-            [779, 305],
-            [813, 305],
-            [881, 305],
-            [915, 305],
+            [812, 311],
+            [876, 311],
+            [779, 310],
+            [904, 310],
             [698, 280],
             [711, 296],
             [747, 307],

@@ -1055,39 +1055,106 @@ svg.instrument {
 .seaScreen {
   background: url("../caustics.webp") center/100% 100%;
 }
+/* Sun shafts pivot around the painted surface. The projector cone stops at the lens. */
 .surfaceLight,
 .projectedLight {
   position: absolute;
   inset: 0;
   pointer-events: none;
   mix-blend-mode: screen;
-  background: url("../projects.webp") center/100% 100%;
-  opacity: 0.26;
 }
 .surfaceLight {
-  mask-image: radial-gradient(ellipse 42% 52% at 48% 0%, black, transparent);
+  mask-image: radial-gradient(
+    ellipse 44% 51% at 49% 0%,
+    #000 0%,
+    transparent 99%
+  );
+  background: url("../projects.webp") center/100% 100%;
+  opacity: 0.19;
+}
+.surfaceLight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from 0deg at 49% -54%,
+    transparent 147deg,
+    #81eaff40 151deg,
+    transparent 153deg,
+    #7dffff4d 158deg,
+    transparent 161deg 174deg,
+    #bbffff55 178deg,
+    transparent 181deg,
+    #89edff66 186deg,
+    transparent 190deg 192deg,
+    #d4ffff79 198deg,
+    transparent 201deg,
+    #96eefa70 206deg,
+    transparent 209deg
+  );
+  transform-origin: 49% 0%;
 }
 .projectedLight {
-  mask-image: radial-gradient(ellipse 30% 14% at 66% 48%, black, transparent);
-  clip-path: polygon(75.3% 45%, 75.3% 50%, 30% 68%, 30% 29%);
+  background:
+    radial-gradient(
+      ellipse 29% 7% at 74.6% 48%,
+      #ffeed1 1%,
+      #fff3e472 33%,
+      transparent 99%
+    ),
+    conic-gradient(
+      from 0deg at 75.2% 48%,
+      transparent 256deg,
+      #ffe1ad32 261deg,
+      #fff9dbb8 269deg,
+      #fff6e257 273deg,
+      transparent 282deg
+    );
+  mask-image: linear-gradient(
+    to right,
+    transparent 24%,
+    #000 69%,
+    #000 74.8%,
+    transparent 75.3%
+  );
+  opacity: 0.34;
 }
-.motion .surfaceLight {
+.motion .surfaceLight::after {
   animation: underwater 5.6s ease-in-out infinite alternate;
 }
 .motion .projectedLight {
-  animation: showing 1.47s linear infinite;
+  animation: showing 2.83s ease-in-out infinite;
+}
+.motion .seaScreen::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  mix-blend-mode: screen;
+  transform-origin: 19% 50%;
+  animation: causticGlint 6s ease-in-out infinite alternate;
+}
+@keyframes causticGlint {
+  from {
+    transform: scale(1.06);
+    opacity: 0.08;
+  }
+  to {
+    transform: scale(1.1) skewX(1.5deg);
+    opacity: 0.26;
+  }
 }
 @keyframes underwater {
   0% {
-    transform: skewX(-1.2deg);
-    opacity: 0.12;
+    transform: skewX(-2deg);
+    opacity: 0.46;
   }
-  48% {
-    opacity: 0.38;
+  43% {
+    opacity: 0.91;
   }
   100% {
-    transform: skewX(1.5deg);
-    opacity: 0.2;
+    transform: skewX(2.6deg);
+    opacity: 0.58;
   }
 }
 @keyframes showing {
@@ -1097,15 +1164,15 @@ svg.instrument {
   }
   15%,
   62% {
-    opacity: 0.36;
+    opacity: 0.46;
   }
   25%,
   47%,
   89% {
-    opacity: 0.16;
+    opacity: 0.17;
   }
   53%,
   79% {
-    opacity: 0.31;
+    opacity: 0.34;
   }
 }

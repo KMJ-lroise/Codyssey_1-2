@@ -22,13 +22,30 @@ export function ray(canvas) {
   });
   const edge = new T.MeshBasicMaterial({ color: 0x84faff });
   const dark = new T.MeshPhongMaterial({ color: 0x041932, specular: 0xffffff });
+  // The pale leading edge follows the moving surface, including its tips.
+  skin.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "attribute float rim; varying float edgeLight;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\nedgeLight=rim;",
+      );
+    shader.fragmentShader =
+      "varying float edgeLight;\n" +
+      shader.fragmentShader.replace(
+        "#include <opaque_fragment>",
+        "outgoingLight += vec3(.19,.79,1.)*edgeLight;\n#include <opaque_fragment>",
+      );
+  };
   const surfaces = [];
   // Spanwise sections with a thick chest, swept leading edge and tapering foil.
   for (const side of [1, -1]) {
     const g = new T.PlaneGeometry(1, 1, 42, 84),
       { position: p, uv } = g.attributes;
     mesh(body, g, side === 1 ? skin : ivory);
-    const base = [];
+    const base = [],
+      rim = [];
+
     for (let i = 0; i < p.count; i++) {
       const u = uv.getX(i),
         v = 2 * uv.getY(i) - 1,
@@ -43,23 +60,53 @@ export function ray(canvas) {
           (1.23 - 0.63 * u) +
         8 * sin(Math.PI * u) * (1 - a);
       base.push([x, y, v, u]);
+      rim.push(
+        0.94 * exp(-90 * u) +
+          0.54 * exp(-72 * (1 - u)) +
+          0.2 * exp(-120 * (a - 0.23) ** 2),
+      );
       uv.setXY(
         i,
         0.35 + u * (0.205 - 0.103 * a) + a * 0.202,
         0.36 + a * 0.25 + 0.029 * sin(u * 4),
       );
     }
+    g.setAttribute("rim", new T.Float32BufferAttribute(rim, 1));
     surfaces.push({ p, g, base });
   }
   for (const s of [-1, 1]) {
     ball(body, dark, -122, 17, s * 63, 10);
     ball(body, edge, -125, 20, s * 71, 3);
-    const fin = ball(body, ivory, -147, 1, s * 43, 1);
-    fin.scale.set(29, 8, 13);
-    fin.rotation.z = 0.19;
-    fin.rotation.y = 0.17 * s;
+    // Rolled cephalic fins curve inwards at the mouth.
+    const lip = new T.CatmullRomCurve3([
+      new T.Vector3(-124, -3, s * 54),
+      new T.Vector3(-151, -8, s * 44),
+      new T.Vector3(-174, -5, s * 40),
+      new T.Vector3(-188, 3, s * 45),
+    ]);
+    const horn = new T.TubeGeometry(lip, 24, 10, 12, false);
+    const hp = horn.attributes.position;
+    for (let j = 0; j < hp.count; j++) {
+      const v = Math.floor(j / 13) / 24;
+      const point = lip.getPointAt(v),
+        p = new T.Vector3().fromBufferAttribute(hp, j).sub(point);
+      p.multiplyScalar(1.2 - v ** 2);
+      p.y *= 0.7;
+      p.add(point);
+      hp.setXYZ(j, p.x, p.y, p.z);
+    }
+    horn.computeVertexNormals();
+    mesh(body, horn, ivory);
+    mesh(body, new T.TubeGeometry(lip, 24, 0.9, 6, false), edge, 0, 5, 0);
   }
   const tail = new T.PlaneGeometry(1, 1, 72, 8);
+  tail.setAttribute(
+    "rim",
+    new T.Float32BufferAttribute(
+      new Float32Array(tail.attributes.position.count).fill(0.38),
+      1,
+    ),
+  );
   mesh(body, tail, skin);
   const skinUV = tail.attributes.uv;
   for (let i = 0; i < skinUV.count; i++)
@@ -68,23 +115,23 @@ export function ray(canvas) {
     draw(t) {
       const phase = t * 1.37;
       body.position.set(
-        1180 - ((t * 85 + 1100) % 2670),
-        277 + 28 * sin(0.39 * t) + 10 * cos(phase),
+        1330 - ((t * 85 + 1250) % 2960),
+        253 + 18 * sin(0.39 * t) + 10 * cos(phase),
         0,
       );
       body.rotation.set(
-        0.22 + 0.08 * sin(0.45 * t),
-        0.61 + 0.12 * sin(0.29 * t),
-        0.06 * sin(0.66 * t),
+        0.18 + 0.08 * sin(0.45 * t),
+        0.67 + 0.12 * sin(0.29 * t),
+        -0.07 + 0.045 * sin(0.66 * t),
         "ZXY",
       );
-      body.scale.setScalar(0.94 + 0.1 * sin(t * 0.32));
+      body.scale.setScalar(1.03 + 0.1 * sin(t * 0.32));
       for (const { p, g, base } of surfaces) {
         for (let i = 0; i < p.count; i++) {
           const [x, y, v, u] = base[i],
             a = abs(v),
             bend =
-              0.95 * sin(phase - a * 2.8 - (u - 0.5) * (1 - a) * 1.3) +
+              0.84 * sin(phase - a * 2.8 - (u - 0.5) * (1 - a) * 1.3) +
               0.13 * sin(phase * 2 + v);
           const reach = Math.max(0, a - 0.2);
           p.setXYZ(
@@ -104,8 +151,8 @@ export function ray(canvas) {
           r = 10 * (1 - u) ** 4 + 1;
         p.setXYZ(
           i,
-          145 + 408 * u,
-          sin(a) * r + u * 37 * sin(phase - 5 * u),
+          145 + 545 * u,
+          sin(a) * r + u * (50 * sin(phase - 5 * u) - 48),
           cos(a) * r + u * 48 * sin(0.8 * t - 4 * u),
         );
       }
